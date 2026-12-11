@@ -1,0 +1,17 @@
+# PRISMA - Python Dependencies
+# ==============================
+# Python 3.11+ required.
+#
+# Runtime dependencies are declared once, in pyproject.toml ([project]
+# dependencies), which is the single source of truth. This file installs the
+# project itself (and therefore all of those dependencies), so the documented
+# `pip install -r requirements.txt` flow keeps working from a source checkout.
+#
+#   pip install -r requirements.txt   # installs PRISMA + dependencies (editable)
+#   pip install -e ".[dev]"           # add development tooling
+#
+# Note: GSAS-II must be installed separately on non-Windows platforms. The
+# Windows installer installs and configures GSAS-II automatically. See
+# docs/INSTALLATION.md for setup instructions.
+
+-e .

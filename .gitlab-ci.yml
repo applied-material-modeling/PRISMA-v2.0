@@ -1,0 +1,141 @@
+# Copyright © 2026, UChicago Argonne, LLC
+# All Rights Reserved
+# Software Name: PRISMA: Parallel Refinement and Integration System for Multi-azimuthal Analysis
+# Version: 1.2
+# By: Argonne National Laboratory
+# Authors: William D. Gonzalez & Cinta Lorenzo-Martin, 2026
+# BSD Open Source License — see the LICENSE file in the project root for the
+# full license text and disclaimer.
+
+# GitLab CI pipeline for PRISMA.
+#
+# The ANL runner is a SHELL executor (runs on the host, not Docker) and the host
+# only ships Python 3.9, while PRISMA requires >=3.11. Each job therefore
+# bootstraps `uv` with the system python and uses it to provision a standalone
+# CPython 3.11 for a throwaway venv. GSAS-II is mocked in tests/conftest.py, so no
+# GSAS-II installation is required in CI.
+
+variables:
+  # uv's cache (wheels + managed Python downloads) — kept in-project so it can be cached.
+  UV_CACHE_DIR: "$CI_PROJECT_DIR/.uv-cache"
+  # Headless runner: let PyQt5 / pytest-qt run without an X display.
+  QT_QPA_PLATFORM: "offscreen"
+
+cache:
+  key:
+    files:
+      - pyproject.toml
+  paths:
+    - .uv-cache
+
+stages:
+  - lint
+  - test
+  - typecheck
+
+# Run for branch pushes and merge requests, but avoid duplicate pipelines
+# (skip the branch pipeline when an MR pipeline already exists).
+workflow:
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_COMMIT_BRANCH && $CI_OPEN_MERGE_REQUESTS'
+      when: never
+    - if: '$CI_COMMIT_BRANCH'
+
+# Shared setup: bootstrap uv with the system python, then build + activate a
+# Python 3.11 venv (uv downloads a managed standalone CPython 3.11). Emitted
+# verbatim into each job's before_script via the YAML anchor below.
+.setup: &setup
+  - |
+    set -e
+    echo "=== runner diagnostics ==="
+    uname -a || true
+    echo "PATH=$PATH"
+
+    # Find any system python to bootstrap uv (host has 3.9, which is fine here).
+    PY=""
+    for c in python3 python; do
+      if command -v "$c" >/dev/null 2>&1; then PY="$c"; break; fi
+    done
+    if [ -z "$PY" ]; then
+      echo "ERROR: no system python found to bootstrap uv."
+      exit 1
+    fi
+    echo "Bootstrapping uv with $("$PY" --version 2>&1) at $(command -v "$PY")"
+
+    # Install uv (user site is already first on this runner's PATH).
+    if ! "$PY" -m pip install --user --upgrade uv; then
+      "$PY" -m pip install --upgrade uv
+    fi
+    export PATH="$HOME/.local/bin:$PATH"
+    if ! command -v uv >/dev/null 2>&1; then
+      echo "ERROR: uv is not on PATH after install."
+      exit 1
+    fi
+    echo "uv: $(uv --version)"
+
+    # Provision a standalone CPython 3.11 and create the venv. If this fails it is
+    # almost certainly the lab firewall blocking uv's Python download CDN — in that
+    # case install python3.11 on the runner (sudo dnf install -y python3.11) and
+    # switch this preamble to use it directly.
+    if ! uv venv --python 3.11 "$CI_PROJECT_DIR/.ci-venv"; then
+      echo "ERROR: 'uv venv --python 3.11' failed (could not obtain Python 3.11)."
+      echo "Likely cause: the runner cannot reach uv's Python download host."
+      echo "Fallback: sudo dnf install -y python3.11 python3.11-pip on webvm-gr1."
+      exit 1
+    fi
+    . "$CI_PROJECT_DIR/.ci-venv/bin/activate"
+    echo "venv python: $(python --version)"
+
+# Hard gate: lint + format. ruff is pinned to the same version as the pre-commit
+# hook (its rule set is version-sensitive).
+lint:
+  stage: lint
+  before_script: *setup
+  script:
+    - uv pip install ruff==0.1.9
+    - ruff check .
+    - ruff format --check .
+
+# Hard gate: unit + integration tests with coverage. Coverage flags come from
+# [tool.pytest.ini_options] addopts in pyproject.toml (--cov=XRD, --cov-fail-under=40,
+# and --cov-report=json for the per-module gate). --cov-report=xml lets GitLab render
+# coverage in MRs. `-m "not gsas and not mpi"` deselects tests that need a real
+# GSAS-II install (see test:gsas) or an MPI runtime — neither exists on this runner.
+test:
+  stage: test
+  before_script: *setup
+  script:
+    - uv pip install -e .[dev]
+    - pytest -m "not gsas and not mpi" --cov-report=xml
+    # Per-module floors for the scientific core (global % can't mask a core regression).
+    - python tools/check_core_coverage.py
+  coverage: '/TOTAL.*\s+(\d+%)$/'
+  artifacts:
+    when: always
+    reports:
+      coverage_report:
+        coverage_format: cobertura
+        path: coverage.xml
+
+# Gated real-GSAS smoke: runs the numerical/integration tests that need compiled
+# GSAS-II + the Dummy dataset. The shell runner has neither, so this is manual and
+# non-blocking; run it on a runner/tag where GSAS-II is installed. No coverage gate
+# (a partial selection would fail --cov-fail-under). Tests self-skip if GSAS is absent.
+test:gsas:
+  stage: test
+  when: manual
+  allow_failure: true
+  before_script: *setup
+  script:
+    - uv pip install -e .[dev]
+    - pytest -m gsas --no-cov -ra
+
+# Hard gate: static type checking on the fully-annotated core + processing
+# modules (matches the `files:` scope of the mypy pre-commit hook).
+typecheck:
+  stage: typecheck
+  before_script: *setup
+  script:
+    - uv pip install -e .[dev]
+    - mypy --config-file=pyproject.toml XRD/core XRD/processing

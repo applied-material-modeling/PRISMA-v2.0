@@ -1,0 +1,31 @@
+type:PWDR
+color:gray
+wavelength:0.1729
+calibrant:CeO2  SRM674b
+distance:670.8163539
+center:[126.9679072, 141.1188021]
+Oblique:[0.5, False]
+tilt:0.11540008
+rotation:331.9710157
+azmthOff:0.0
+fullIntegrate:True
+LRazimuth:[0.0, 360.0]
+setdist:100.0
+IOtth:[2.5, 9.5]
+outChannels:2500
+outAzimuths:1
+invert_x:False
+invert_y:True
+DetDepth:0.0
+calibskip:0
+pixLimit:5
+cutoff:1.0
+calibdmin:0.8
+Flat Bkg:0.0
+varyList:{'dist': True, 'det-X': True, 'det-Y': True, 'tilt': True, 'phi': True, 'dep': False, 'wave': False}
+binType:2-theta
+SampleShape:Cylinder
+PolaVal:[0.99, False]
+SampleAbs:[0.0, False]
+dark image:['', -1.0]
+background image:['', -1.0]

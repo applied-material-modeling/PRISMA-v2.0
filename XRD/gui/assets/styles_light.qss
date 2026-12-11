@@ -1,0 +1,217 @@
+/* Professional Scientific Light Theme */
+
+/* === Main Window & Backgrounds === */
+QMainWindow, QWidget {
+    background-color: #f5f5f5;
+    color: #202020;
+    font-family: 'Segoe UI', 'Roboto', sans-serif;
+    font-size: 10pt;
+}
+
+/* === Group Boxes === */
+QGroupBox {
+    border: 1px solid #dcdcdc;
+    border-radius: 6px;
+    margin-top: 24px;
+    background-color: #ffffff;
+    font-weight: bold;
+}
+
+QGroupBox::title {
+    subcontrol-origin: margin;
+    subcontrol-position: top left;
+    padding: 0 5px;
+    left: 10px;
+    color: #003366; /* Dark Navy for better contrast */
+    background-color: #f5f5f5; 
+}
+
+/* === Buttons === */
+QPushButton {
+    background-color: #ffffff;
+    border: 1px solid #cccccc;
+    border-radius: 4px;
+    color: #333333;
+    padding: 6px 12px;
+    font-weight: 600;
+}
+
+QPushButton:hover {
+    background-color: #e6f7ff;
+    border-color: #1890ff;
+    color: #1890ff;
+}
+
+QPushButton:pressed {
+    background-color: #bae7ff;
+    border-color: #0050b3;
+}
+
+QPushButton:disabled {
+    background-color: #f0f0f0;
+    color: #aaaaaa;
+    border-color: #dddddd;
+}
+
+/* Action Buttons */
+QPushButton[text="Generate Plot"], QPushButton[text="Run Batch Analysis"], 
+QPushButton[text="Run Selected Recipes"], QPushButton[text="+ Add Analysis"] {
+    background-color: #1890ff;
+    border: 1px solid #0050b3;
+    color: white !important;
+}
+
+QPushButton[text="Generate Plot"]:hover {
+    background-color: #40a9ff;
+}
+
+/* === Inputs === */
+QLineEdit, QSpinBox, QDoubleSpinBox, QTextEdit {
+    background-color: #ffffff;
+    border: 1px solid #cccccc;
+    border-radius: 4px;
+    color: #333333;
+    padding: 4px;
+    selection-background-color: #1890ff;
+    selection-color: white;
+}
+
+QLineEdit:focus, QSpinBox:focus {
+    border: 1px solid #40a9ff;
+}
+
+/* === ComboBox === */
+QComboBox {
+    background-color: #ffffff;
+    border: 1px solid #cccccc;
+    border-radius: 4px;
+    padding: 5px;
+    color: #333333;
+}
+
+QComboBox:hover {
+    border-color: #999999;
+}
+
+QComboBox QAbstractItemView {
+    background-color: #ffffff;
+    border: 1px solid #cccccc;
+    selection-background-color: #1890ff;
+    color: #333333;
+}
+
+/* === Tab Widget === */
+QTabWidget::pane {
+    border: 1px solid #cccccc;
+    background-color: #ffffff;
+    top: -1px; 
+}
+
+QTabBar::tab {
+    background-color: #e0e0e0;
+    color: #666666;
+    border: 1px solid #cccccc;
+    border-bottom-color: #cccccc;
+    padding: 8px 20px;
+    min-width: 100px;
+    border-top-left-radius: 4px;
+    border-top-right-radius: 4px;
+}
+
+QTabBar::tab:selected {
+    background-color: #ffffff;
+    color: #003366;
+    border-bottom-color: #ffffff; 
+    font-weight: bold;
+    border-top: 2px solid #003366;
+}
+
+QTabBar::tab:hover:!selected {
+    background-color: #f0f0f0;
+}
+
+/* === Lists === */
+QListWidget, QTreeWidget {
+    background-color: #ffffff;
+    border: 1px solid #cccccc;
+    border-radius: 4px;
+    color: #333333;
+}
+
+QListWidget::item:selected {
+    background-color: #e6f7ff;
+    color: #1890ff;
+}
+
+/* === Scrollbars === */
+QScrollBar:vertical {
+    background: #f0f0f0;
+    width: 12px;
+    margin: 0px;
+}
+QScrollBar::handle:vertical {
+    background: #cdcdcd;
+    min-height: 20px;
+    border-radius: 6px;
+    margin: 2px;
+}
+QScrollBar::handle:vertical:hover {
+    background: #a0a0a0;
+}
+QScrollBar:horizontal {
+    background: #f0f0f0;
+    height: 12px;
+    margin: 0px;
+    border: 1px solid #e0e0e0;
+    border-radius: 6px;
+}
+QScrollBar::handle:horizontal {
+    background: #cdcdcd;
+    min-width: 20px;
+    border-radius: 6px;
+    margin: 2px;
+}
+QScrollBar::handle:horizontal:hover {
+    background: #a0a0a0;
+}
+
+/* === Progress Bar === */
+QProgressBar {
+    border: 1px solid #cccccc;
+    border-radius: 4px;
+    text-align: center;
+    background-color: #ffffff;
+    color: #333333;
+}
+QProgressBar::chunk {
+    background-color: #1890ff;
+}
+
+/* === Menu Bar === */
+QMenuBar {
+    background-color: #f5f5f5;
+    color: #333333;
+    border-bottom: 1px solid #cccccc;
+}
+QMenuBar::item:selected {
+    background-color: #e6e6e6;
+}
+QMenu {
+    background-color: #ffffff;
+    border: 1px solid #cccccc;
+    color: #333333;
+}
+QMenu::item:selected {
+    background-color: #e6f7ff;
+    color: #1890ff;
+}
+
+/* === Splitter === */
+QSplitter::handle {
+    background-color: #e0e0e0;
+}
+
+/* === Labels === */
+QLabel {
+    color: #333333;
+}

@@ -1,0 +1,147 @@
+#!/bin/bash
+################################################################################
+# Crux Integration-Only Job Script
+# ==================================
+# 2D→1D integration without peak fitting. Produces intensity plots / zarr data.
+# Much faster than full peak fitting — use this for quick data previews.
+#
+# This is equivalent to: submit_crux_production.pbs with --output intensity
+# but as a standalone script for clarity.
+#
+# Usage:
+#   qsub -v WORKERS_PER_NODE=64 scripts/submit_crux_integration.pbs
+#   Or use wrapper: ./scripts/submit_crux.sh 64 production --output intensity
+#
+# Author: William Gonzalez
+# Date: March 2026
+################################################################################
+
+#PBS -N xrd_integration
+#PBS -l select=32:system=crux
+#PBS -l place=scatter
+#PBS -l walltime=02:00:00
+#PBS -l filesystems=home:eagle
+#PBS -q workq-route
+#PBS -A <<PROJECT_ALLOCATION>>
+#PBS -j oe
+#PBS -r y
+
+# ============================================================================
+# CONFIGURATION
+# ============================================================================
+
+PROJECT_BASE="/eagle/<<PROJECT_ALLOCATION>>"
+PROCESSOR_DIR="${PBS_O_WORKDIR}"
+if [ ! -d "${PROCESSOR_DIR}/XRD" ]; then
+    echo "WARNING: XRD/ not found in PBS_O_WORKDIR (${PBS_O_WORKDIR})"
+    PROCESSOR_DIR="${PROJECT_BASE}/Software/PRISMA"
+fi
+
+# Load configuration if available
+CONFIG_FILE="${PROCESSOR_DIR}/crux_config.env"
+if [ -f "${CONFIG_FILE}" ]; then
+    source "${CONFIG_FILE}"
+fi
+
+VENV_NAME=${VENV_NAME:-venv}
+VENV_PATH="${PROJECT_BASE}/Software/${VENV_NAME}"
+GSAS2DIR="${GSAS2DIR:-${PROJECT_BASE}/Software/GSAS-II}"
+HOME_DIR="${PROJECT_BASE}"
+
+WORKERS_PER_NODE=${WORKERS_PER_NODE:-64}
+RECIPE_FILE=${RECIPE_FILE:-}
+DISPATCH_MODE=${DISPATCH_MODE:-auto}
+
+# ============================================================================
+# SYSTEM SETUP
+# ============================================================================
+
+module load PrgEnv-gnu
+module load cray-python/3.11.7
+
+cd "${PROCESSOR_DIR}" || exit 1
+
+export OMP_NUM_THREADS=1
+export MKL_NUM_THREADS=1
+export OPENBLAS_NUM_THREADS=1
+export NUMEXPR_NUM_THREADS=1
+
+export http_proxy="http://proxy.alcf.anl.gov:3128"
+export https_proxy="http://proxy.alcf.anl.gov:3128"
+export PRISMA_FORCE_MPI=1
+
+# Activate virtual environment
+source "${VENV_PATH}/bin/activate"
+export PYTHONPATH="${GSAS2DIR}:${PROCESSOR_DIR}:${PYTHONPATH}"
+export GSAS2DIR="${GSAS2DIR}"
+export HOME_DIR="${HOME_DIR}"
+
+# ============================================================================
+# EXECUTION
+# ============================================================================
+
+NUM_NODES=$(cat $PBS_NODEFILE | sort -u | wc -l)
+TOTAL_RANKS=$((NUM_NODES * WORKERS_PER_NODE))
+
+START_TIME=$(date +%s)
+
+echo "======================================================================="
+echo "PRISMA Integration-Only Job"
+echo "======================================================================="
+echo "Date: $(date '+%Y-%m-%d %H:%M:%S')"
+echo "Nodes: ${NUM_NODES}, Workers/node: ${WORKERS_PER_NODE}, Total ranks: ${TOTAL_RANKS}"
+echo "Dispatch mode: ${DISPATCH_MODE}"
+echo "Home dir: ${HOME_DIR}"
+
+# Force output mode to intensity
+OUTPUT_MODE="intensity"
+
+# Build flags
+NO_MOVE_FLAG=""
+if [ "${NO_MOVE_RECIPES:-false}" = "true" ]; then
+    NO_MOVE_FLAG="--no-move"
+fi
+
+RECIPE_ARG=""
+if [ -n "${RECIPE_FILE}" ]; then
+    RECIPE_ARG="--recipe ${RECIPE_FILE}"
+    echo "Processing SINGLE recipe: ${RECIPE_FILE}"
+else
+    echo "Processing ALL recipes in recipes/ directory"
+fi
+
+export PYTHONWARNINGS="ignore"
+export PRISMA_LOG_DIR="${HOME_DIR}/worker_logs/${PBS_JOBID}"
+mkdir -p "${PRISMA_LOG_DIR}"
+
+mpiexec -n ${TOTAL_RANKS} \
+    -ppn ${WORKERS_PER_NODE} \
+    --cpu-bind verbose \
+    python -c "
+import sys, os
+from mpi4py import MPI
+rank = MPI.COMM_WORLD.Get_rank()
+if rank > 0:
+    sys.stdout = open(os.devnull, 'w')
+    sys.stderr = open(os.devnull, 'w')
+sys.argv = ['batch_processor.py', '--home', '${HOME_DIR}', '--dispatch', '${DISPATCH_MODE}', '--output', 'intensity'] + '${NO_MOVE_FLAG} ${RECIPE_ARG}'.split()
+exec(open('XRD/processing/batch_processor.py').read())
+"
+
+EXIT_CODE=$?
+
+END_TIME=$(date +%s)
+ELAPSED_TIME=$((END_TIME - START_TIME))
+HOURS=$((ELAPSED_TIME / 3600))
+MINUTES=$(((ELAPSED_TIME % 3600) / 60))
+SECONDS=$((ELAPSED_TIME % 60))
+
+echo ""
+echo "======================================================================="
+echo "Integration Job Summary"
+echo "======================================================================="
+echo "Exit code: ${EXIT_CODE}"
+echo "End time: $(date '+%Y-%m-%d %H:%M:%S')"
+echo "Elapsed time: ${HOURS}h ${MINUTES}m ${SECONDS}s"
+
+exit ${EXIT_CODE}

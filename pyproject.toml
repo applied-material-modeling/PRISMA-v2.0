@@ -1,0 +1,337 @@
+# Copyright © 2026, UChicago Argonne, LLC
+# All Rights Reserved
+# Software Name: PRISMA: Parallel Refinement and Integration System for Multi-azimuthal Analysis
+# Version: 1.2
+# By: Argonne National Laboratory
+# Authors: William D. Gonzalez & Cinta Lorenzo-Martin, 2026
+# BSD Open Source License — see the LICENSE file in the project root for the
+# full license text and disclaimer.
+
+# PRISMA - Project Configuration
+# ===============================
+# Python 3.11+ required (builds target 3.11.9)
+
+[build-system]
+requires = ["setuptools>=61.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "prisma-xrd"
+version = "1.2.0"
+description = "Parallel Refinement and Integration System for Multi-Azimuthal XRD Analysis"
+readme = "README.md"
+license = {text = "BSD-3-Clause"}
+requires-python = ">=3.11"
+authors = [
+    {name = "William Gonzalez"},
+    {name = "Adrian Guzman"},
+    {name = "Luke Davenport"},
+    {name = "Cinta Lorenzo-Martin"},
+]
+maintainers = [
+    {name = "William Gonzalez"},
+]
+keywords = [
+    "xrd",
+    "x-ray diffraction",
+    "materials science",
+    "gsas",
+    "synchrotron",
+    "strain analysis",
+    "crystallography",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "License :: OSI Approved :: BSD License",
+    "Intended Audience :: Science/Research",
+    "Topic :: Scientific/Engineering :: Physics",
+    "Topic :: Scientific/Engineering :: Chemistry",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Operating System :: Microsoft :: Windows :: Windows 10",
+    "Operating System :: Microsoft :: Windows :: Windows 11",
+    "Operating System :: POSIX :: Linux",
+    "Environment :: X11 Applications :: Qt",
+    "Typing :: Typed",
+]
+
+dependencies = [
+    # Core Scientific Computing
+    "numpy>=2.0,<3.0",
+    "pandas",
+    "scipy",
+    # Parallel Computing & HPC
+    # Base dask only: dask.array backs the XRDDataset data model. Execution is
+    # pure-MPI (mpi4py); the distributed/local-cluster executor was removed.
+    "dask",
+    "mpi4py",
+    # Visualization
+    "matplotlib",
+    "seaborn",
+    # Data Storage & Compression
+    "zarr>=3.0",
+    "numcodecs>=0.12.0",
+    # Image Processing
+    "imageio",
+    "fabio",
+    # GUI (PySide6 = LGPL, Qt's official binding; avoids PyQt5's GPL.
+    # Pinned below 6.12 where a Windows/Python 3.13 Qt DLL load issue was observed.)
+    "PySide6>=6.8,<6.12",
+    # Utilities
+    "tqdm",
+    "openpyxl",
+    "pybaselines",
+    "threadpoolctl",
+    "psutil",
+    # Remote HPC (one-click Globus): client SDK for Auth, Transfer, and Flows.
+    # Provides the GlobusApp/UserApp framework (>=3.30) used for token caching.
+    # NOTE: globus-compute-sdk is intentionally NOT a runtime dependency —
+    # registering the PRISMA compute functions is a maintainer-only step (see the
+    # [deploy] extra). Keeping it out avoids bundling dill/heavier deps into the
+    # frozen Windows app.
+    "globus-sdk>=3.30",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.0",
+    "pytest-cov>=4.0",
+    "pytest-qt>=4.0",
+    "pytest-mock>=3.0",
+    "ruff==0.1.9",  # pinned to match .pre-commit-config.yaml (rule set is version-sensitive)
+    "mypy==1.8.0",  # pinned to match .pre-commit-config.yaml
+    "black>=23.0",
+    "isort>=5.12",
+    "pre-commit>=3.0",
+    "types-tqdm",
+    "pandas-stubs",
+]
+build = [
+    "pyinstaller>=6.0",
+    "pillow",
+]
+deploy = [
+    # Maintainer-only: register the PRISMA compute functions and deploy the
+    # Globus Flow (scripts/deploy_globus). Deliberately NOT in [dependencies] so
+    # it is never bundled into the frozen Windows app.
+    "globus-compute-sdk>=2.3",
+]
+
+[project.urls]
+Homepage = "https://git.aps.anl.gov/parkjs/PRISMA"
+Documentation = "https://git.aps.anl.gov/parkjs/PRISMA/-/blob/main/README.md"
+Repository = "https://git.aps.anl.gov/parkjs/PRISMA"
+"Bug Tracker" = "https://git.aps.anl.gov/parkjs/PRISMA/-/issues"
+
+# Entry points map to functions inside the installed XRD package. The root-level
+# run_*.py launchers are dev conveniences (run via `python run_prisma.py`) and are
+# intentionally not packaged, so they must not be referenced here.
+[project.scripts]
+prisma = "XRD.launcher:main"
+prisma-recipe-builder = "XRD.gui:run_recipe_builder"
+prisma-batch = "XRD.processing.batch_processor:main"
+prisma-analyzer = "XRD.gui:run_data_analyzer"
+prisma-verify = "XRD.tools.verify_installation:main"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["XRD*"]
+
+[tool.setuptools.package-data]
+XRD = ["py.typed"]
+
+# =============================================================================
+# Ruff - Fast Python Linter & Formatter
+# =============================================================================
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+exclude = [
+    ".git",
+    ".venv",
+    "__pycache__",
+    "build",
+    "dist",
+    "*.egg-info",
+]
+
+[tool.ruff.lint]
+select = [
+    "E",      # pycodestyle errors
+    "F",      # pyflakes
+    "I",      # isort
+    "N",      # pep8-naming
+    "W",      # pycodestyle warnings
+    "UP",     # pyupgrade
+    "B",      # flake8-bugbear
+    "C4",     # flake8-comprehensions
+    "SIM",    # flake8-simplify
+    "RUF",    # ruff-specific rules
+]
+ignore = [
+    "E501",   # line too long (handled by formatter)
+    "B008",   # function call in default argument (common in PyQt)
+    "N802",   # function name should be lowercase (PyQt naming)
+    "N803",   # argument name should be lowercase (PyQt naming)
+    "N806",   # variable in function should be lowercase (PyQt naming)
+    "N815",   # mixedCase class attribute (PyQt signals, e.g. plotRequested)
+    "N999",   # module name "XRD" is intentionally uppercase (established package name)
+    "SIM108", # ternary operator (readability preference)
+    "RUF001", # ambiguous unicode in strings (scientific notation: ×, μ, Å, θ)
+    "RUF002", # ambiguous unicode in docstrings (scientific notation)
+    "RUF003", # ambiguous unicode in comments (scientific notation)
+]
+
+[tool.ruff.lint.per-file-ignores]
+"__init__.py" = ["F401"]  # unused imports in __init__
+"XRD/core/gsas_processing.py" = ["F401"]  # backward-compat re-export shim
+# Tests: asserts, mutable class-level fixtures, and nested `with patch(...)` blocks.
+"test_*.py" = ["S101", "RUF012", "SIM117"]
+# E402: these modules intentionally set thread/env vars or probe library
+# versions before their remaining imports run.
+"XRD/initialize_gsas_headless.py" = ["E402"]
+"XRD/core/io.py" = ["E402"]
+"XRD/core/data_structures.py" = ["E402"]
+"XRD/visualization/plotting.py" = ["E402"]
+# Test harnesses adjust sys.path and probe optional-dependency availability.
+"tests/conftest.py" = ["E402", "F401"]
+"tests/integration/*.py" = ["E402"]
+"tests/test_gsas_integration.py" = ["F401"]
+# E741: `l` is the standard crystallographic Miller index and `I` is the
+# body-centred (I) lattice symbol -- domain notation, not ambiguous names.
+"XRD/core/phase_id.py" = ["E741"]
+"XRD/core/rruff_ref.py" = ["E741"]
+"tests/test_phase_id.py" = ["E741"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["XRD"]
+section-order = ["future", "standard-library", "third-party", "first-party", "local-folder"]
+
+# =============================================================================
+# MyPy - Static Type Checker
+# =============================================================================
+[tool.mypy]
+python_version = "3.11"
+warn_return_any = true
+warn_unused_configs = true
+warn_redundant_casts = true
+warn_unused_ignores = true
+strict_equality = true
+extra_checks = true
+check_untyped_defs = true
+disallow_untyped_defs = false  # Gradual typing - enable later
+ignore_missing_imports = true  # Many scientific packages lack stubs
+
+[[tool.mypy.overrides]]
+module = [
+    "XRD.core.*",
+    "XRD.processing.*",
+]
+disallow_untyped_defs = true  # Strict for core modules
+
+[[tool.mypy.overrides]]
+module = [
+    "dask.*",
+    "zarr.*",
+    "fabio.*",
+    "pybaselines.*",
+    "bokeh.*",
+    "seaborn.*",
+    "G2script.*",
+    "GSASIIscriptable.*",
+]
+ignore_missing_imports = true
+
+# =============================================================================
+# Black - Code Formatter
+# =============================================================================
+[tool.black]
+line-length = 100
+target-version = ["py311", "py312", "py313"]
+include = '\.pyi?$'
+exclude = '''
+/(
+    \.git
+    | \.venv
+    | __pycache__
+    | build
+    | dist
+)/
+'''
+
+# =============================================================================
+# isort - Import Sorter
+# =============================================================================
+[tool.isort]
+profile = "black"
+line_length = 100
+known_first_party = ["XRD"]
+skip = [".git", ".venv", "__pycache__", "build", "dist"]
+skip_gitignore = true
+
+# =============================================================================
+# Pytest - Testing Framework
+# =============================================================================
+[tool.pytest.ini_options]
+minversion = "7.0"
+testpaths = ["tests"]
+python_files = ["test_*.py", "*_test.py"]
+python_classes = ["Test*"]
+python_functions = ["test_*"]
+addopts = [
+    "-ra",
+    "-q",
+    "--strict-markers",
+    "--strict-config",
+    "--cov=XRD",
+    "--cov-report=term-missing",
+    "--cov-report=html:coverage_html",
+    "--cov-report=json",  # coverage.json feeds tools/check_core_coverage.py
+    "--cov-fail-under=40",  # M1: raised 15→40 after the P0 "true validation" wave (measured 42%)
+]
+markers = [
+    "slow: marks tests as slow (deselect with '-m \"not slow\"')",
+    "integration: marks tests as integration tests",
+    "gsas: requires a real GSAS-II install + Dummy dataset (skipped on the CI shell runner; run with '-m gsas')",
+    "mpi: requires a real MPI runtime (skipped unless launched under mpirun; run with '-m mpi')",
+]
+filterwarnings = [
+    "ignore::DeprecationWarning",
+    "ignore::PendingDeprecationWarning",
+]
+
+# =============================================================================
+# Coverage - Code Coverage
+# =============================================================================
+[tool.coverage.run]
+source = ["XRD"]
+branch = true
+omit = [
+    "*/tests/*",
+    "*/__init__.py",
+    "*/tools/*",
+    "*/gui/*",  # GUI modules - lower priority for unit testing
+]
+
+[tool.coverage.report]
+exclude_lines = [
+    "pragma: no cover",
+    "def __repr__",
+    "if __name__ == .__main__.:",
+    "raise NotImplementedError",
+    "if TYPE_CHECKING:",
+    "@abstractmethod",
+]
+show_missing = true
+
+# =============================================================================
+# Bandit - Security Linter
+# =============================================================================
+[tool.bandit]
+exclude_dirs = ["tests"]
+skips = [
+    "B101",  # assert_used - acceptable in scientific code
+    "B311",  # random - acceptable for non-cryptographic use
+]
