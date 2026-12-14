@@ -90,7 +90,7 @@ class RecipeValidator:
         if not self.recipe.get("active_peaks") and not auto_peaks:
             raise ValueError(
                 f"Recipe must have at least one active peak{self.context} "
-                f"(or set \"auto_peaks\": true for automatic detection)"
+                f'(or set "auto_peaks": true for automatic detection)'
             )
 
     def validate_logic(self) -> None:

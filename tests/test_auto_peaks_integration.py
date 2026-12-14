@@ -58,6 +58,7 @@ def test_detect_active_peaks_finds_planted():
 
 # ---------------------------------------------------------------- Layer 1 #
 
+
 def test_layer1_fill_from_recipe(tmp_path):
     x, y = _synthetic_pattern()
     p = tmp_path / "pat.xy"
@@ -87,8 +88,16 @@ def test_layer1_bad_pattern_raises():
 # -------------------------------------------------------------- Validator #
 
 _BASE_RECIPE = {
-    "sample": "S", "setting": "Cont", "stage": "IN", "control_file": "c.imctrl",
-    "az_start": -180, "az_end": 180, "frame_start": 0, "frame_end": 10, "spacing": 5, "step": 1,
+    "sample": "S",
+    "setting": "Cont",
+    "stage": "IN",
+    "control_file": "c.imctrl",
+    "az_start": -180,
+    "az_end": 180,
+    "frame_start": 0,
+    "frame_end": 10,
+    "spacing": 5,
+    "step": 1,
     "images_path": "imgs",
 }
 
@@ -104,6 +113,7 @@ def test_validator_accepts_auto_peaks_without_active_peaks():
 
 
 # ---------------------------------------------------------------- Layer 2 #
+
 
 class _FakeParams:
     """Minimal stand-in for GSASParams for the in-run hook (no GSAS-II needed)."""

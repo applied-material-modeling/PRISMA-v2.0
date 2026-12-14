@@ -33,8 +33,13 @@ def _finalized(make_dataset, real_gsas_params):
     data[0, 1, 2, 0] = np.nan  # ensure NaN cells are carried identically
     data[1, 4, 0, 3] = np.nan
     ds = make_dataset(
-        n_peaks=2, n_frames=6, n_azimuths=4, measurement_cols=cols,
-        data=data, finalize=False, params=real_gsas_params,
+        n_peaks=2,
+        n_frames=6,
+        n_azimuths=4,
+        measurement_cols=cols,
+        data=data,
+        finalize=False,
+        params=real_gsas_params,
     )
     ds._numpy_frame_numbers[0] = np.arange(6)
     ds._numpy_frame_numbers[1] = np.arange(6)
@@ -99,9 +104,7 @@ class _CountingArray:
         return getattr(self._inner, name)
 
 
-def test_batch_analysis_one_block_read_per_peak(
-    qapp, make_dataset, real_gsas_params, monkeypatch
-):
+def test_batch_analysis_one_block_read_per_peak(qapp, make_dataset, real_gsas_params, monkeypatch):
     """run_batch_analysis reads each peak's block exactly once (fails pre-fix)."""
     from PySide6.QtWidgets import QMessageBox
 

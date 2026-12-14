@@ -23,17 +23,32 @@ from XRD.core.dispatch import _reassemble_frame_results
 
 def _params():
     return GSASParams(
-        home_dir=".", images_path=".", refs_path=".", control_file="c", mask_file="",
-        intplot_export=False, sample="S", setting="t", stage=Stages.EX, notes="", exposure="0.5",
+        home_dir=".",
+        images_path=".",
+        refs_path=".",
+        control_file="c",
+        mask_file="",
+        intplot_export=False,
+        sample="S",
+        setting="t",
+        stage=Stages.EX,
+        notes="",
+        exposure="0.5",
         active_peaks=[PeakParams(name="M", miller_index="211", position=6.78, limits=(6.5, 7.1))],
-        azimuths=(-90, 90), spacing=90, frames=(0, 1), step=1,
-        pixel_size=(172.0, 172.0), wavelength=0.1729, detector_size=(1475, 1679),
+        azimuths=(-90, 90),
+        spacing=90,
+        frames=(0, 1),
+        step=1,
+        pixel_size=(172.0, 172.0),
+        wavelength=0.1729,
+        detector_size=(1475, 1679),
     )  # total_angle 180 / spacing 90 -> 2 azimuths, 1 peak
 
 
 def _hist(frame, az, n):
     return {
-        "frame_index": frame, "az_index": az,
+        "frame_index": frame,
+        "az_index": az,
         "peak_results": [pd.DataFrame([{"pos": 6.78, "area": 1.0}])],
         "yobs": np.ones(n, dtype=float) * (az + 1),
         "two_theta": np.linspace(5.5, 8.0, n),

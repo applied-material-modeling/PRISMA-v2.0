@@ -65,7 +65,7 @@ def test_returns_valid_peakparams():
         assert isinstance(pk, PeakParams)
         assert isinstance(pk.position, float)
         lo, hi = pk.limits
-        assert lo < pk.position < hi          # position inside its window
+        assert lo < pk.position < hi  # position inside its window
         assert pk.miller_index == "000"
 
 
@@ -85,6 +85,7 @@ def test_degenerate_two_theta_axis_returns_empty():
     assert detect_peaks(flat, y)["positions"] == []
     assert detect_peaks(nan_axis, y)["positions"] == []
     from XRD.core.peak_detection import detect_peaks_with_confidence
+
     assert detect_peaks_with_confidence(flat, y)["n_final"] == 0
     assert detect_peaks_with_confidence(nan_axis, y)["n_final"] == 0
 
@@ -110,7 +111,7 @@ def test_handles_background_subtracted_input():
     planted = [4.88, 6.92, 8.46, 9.77, 10.94]
     amps = [5.0, 3.0, 2.0, 1.5, 1.0]
     x, y = _subtracted_pattern(planted, amps)
-    assert np.mean(np.abs(y) < 1e-9) > 0.5          # confirm it's a zero-sea
+    assert np.mean(np.abs(y) < 1e-9) > 0.5  # confirm it's a zero-sea
     res = detect_peaks(x, y)
     assert _recovered(res["positions"], planted) >= len(planted) - 1  # find ~all
 
@@ -138,7 +139,7 @@ def test_detect_peaks_in_dataset():
     planted = [4.88, 6.92, 8.46]
     amps = [900, 400, 200]
     x, y = _synthetic_pattern(planted, amps)
-    inten_avg = np.vstack([y, y * 0.9, y * 1.1])   # (n_frames, n_bins)
+    inten_avg = np.vstack([y, y * 0.9, y * 1.1])  # (n_frames, n_bins)
     ds = types.SimpleNamespace(two_theta=x, intensity_avg=inten_avg)
     peaks = detect_peaks_in_dataset(ds, frame_reduction="max")
     assert all(isinstance(p, PeakParams) for p in peaks)

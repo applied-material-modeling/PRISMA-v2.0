@@ -29,8 +29,9 @@ from XRD.core.phase_id import Phase, _elem_sym
 # Symmetry-operation parsing
 # --------------------------------------------------------------------------- #
 
+
 def _num(tok: str) -> float:
-    tok = tok.split("(")[0].strip()          # drop uncertainty e.g. 0.2549(3)
+    tok = tok.split("(")[0].strip()  # drop uncertainty e.g. 0.2549(3)
     if tok in ("", "."):
         return 0.0
     if "/" in tok:
@@ -77,14 +78,18 @@ def expand_atoms(sites, symops):
     out = []
     for el, x, y, z, occ in sites:
         for op in ops:
+
             def _ap(row, x=x, y=y, z=z):
                 v = (row[0] * x + row[1] * y + row[2] * z + row[3]) % 1.0
                 if v > 1.0 - 1e-4 or v < 1e-4:
                     v = 0.0
                 return v
+
             nx, ny, nz = _ap(op[0]), _ap(op[1]), _ap(op[2])
-            if not any(e == el and abs(a - nx) < 1e-3 and abs(b - ny) < 1e-3
-                       and abs(c - nz) < 1e-3 for (e, a, b, c, _o) in out):
+            if not any(
+                e == el and abs(a - nx) < 1e-3 and abs(b - ny) < 1e-3 and abs(c - nz) < 1e-3
+                for (e, a, b, c, _o) in out
+            ):
                 out.append((el, nx, ny, nz, occ))
     return out
 
@@ -92,6 +97,7 @@ def expand_atoms(sites, symops):
 # --------------------------------------------------------------------------- #
 # CIF reading
 # --------------------------------------------------------------------------- #
+
 
 def _split_cif(line: str):
     """Split a CIF data line into tokens, respecting '...'/\"...\" quotes."""
@@ -104,7 +110,7 @@ def _split_cif(line: str):
             j = line.find(c, i + 1)
             if j < 0:
                 j = n
-            toks.append(line[i + 1:j])
+            toks.append(line[i + 1 : j])
             i = j + 1
         else:
             j = i
@@ -129,8 +135,13 @@ def _loops(text):
             rows = []
             while i < n:
                 s = lines[i].strip()
-                if (s == "" or s.startswith("_") or s.startswith("#")
-                        or s.lower() == "loop_" or s.lower().startswith("data_")):
+                if (
+                    s == ""
+                    or s.startswith("_")
+                    or s.startswith("#")
+                    or s.lower() == "loop_"
+                    or s.lower().startswith("data_")
+                ):
                     break
                 rows.append(s)
                 i += 1
@@ -159,9 +170,14 @@ def _extract_symops(raw_rows):
 def parse_cif(text: str):
     """Return (cell dict, symops list, sites list)."""
     cell = {}
-    for key, tag in [("a", "_cell_length_a"), ("b", "_cell_length_b"),
-                     ("c", "_cell_length_c"), ("al", "_cell_angle_alpha"),
-                     ("be", "_cell_angle_beta"), ("ga", "_cell_angle_gamma")]:
+    for key, tag in [
+        ("a", "_cell_length_a"),
+        ("b", "_cell_length_b"),
+        ("c", "_cell_length_c"),
+        ("al", "_cell_angle_alpha"),
+        ("be", "_cell_angle_beta"),
+        ("ga", "_cell_angle_gamma"),
+    ]:
         m = re.search(tag + r"\s+([0-9.\-()]+)", text, re.I)
         cell[key] = _num(m.group(1)) if m else (90.0 if key in ("al", "be", "ga") else None)
 
@@ -171,11 +187,16 @@ def parse_cif(text: str):
         if any("symop" in t or "equiv_pos" in t for t in low):
             symops = _extract_symops(rows)
         if "_atom_site_fract_x" in low:
-            ix, iy, iz = (low.index("_atom_site_fract_x"),
-                          low.index("_atom_site_fract_y"),
-                          low.index("_atom_site_fract_z"))
-            isym = (low.index("_atom_site_type_symbol") if "_atom_site_type_symbol" in low
-                    else low.index("_atom_site_label"))
+            ix, iy, iz = (
+                low.index("_atom_site_fract_x"),
+                low.index("_atom_site_fract_y"),
+                low.index("_atom_site_fract_z"),
+            )
+            isym = (
+                low.index("_atom_site_type_symbol")
+                if "_atom_site_type_symbol" in low
+                else low.index("_atom_site_label")
+            )
             iocc = low.index("_atom_site_occupancy") if "_atom_site_occupancy" in low else None
             for raw in rows:
                 tk = _split_cif(raw)
@@ -187,8 +208,9 @@ def parse_cif(text: str):
     return cell, symops, sites
 
 
-def phase_from_cif(source: str, name: str | None = None, elements=None,
-                   centering: str = "P") -> Phase:
+def phase_from_cif(
+    source: str, name: str | None = None, elements=None, centering: str = "P"
+) -> Phase:
     """Build a Phase (with atomic basis) from CIF text or a file path."""
     if "\n" in source or "_cell_" in source:
         text = source
@@ -203,6 +225,15 @@ def phase_from_cif(source: str, name: str | None = None, elements=None,
         raise ValueError("CIF produced no atoms (missing sites or symops?)")
     if elements is None:
         elements = tuple(sorted({_elem_sym(a[0]) for a in atoms}))
-    return Phase(name or "cif-phase", a=cell["a"], b=cell["b"], c=cell["c"],
-                 alpha=cell["al"], beta=cell["be"], gamma=cell["ga"],
-                 centering=centering, elements=tuple(elements), atoms=tuple(atoms))
+    return Phase(
+        name or "cif-phase",
+        a=cell["a"],
+        b=cell["b"],
+        c=cell["c"],
+        alpha=cell["al"],
+        beta=cell["be"],
+        gamma=cell["ga"],
+        centering=centering,
+        elements=tuple(elements),
+        atoms=tuple(atoms),
+    )

@@ -735,9 +735,7 @@ class RecipeBuilder(QMainWindow):
                 continue
             if arr.ndim == 2 and arr.shape[1] >= 2:
                 return arr[:, 0].astype(float), arr[:, 1].astype(float)
-        raise ValueError(
-            "Could not read two numeric columns (2-theta, intensity) from this file."
-        )
+        raise ValueError("Could not read two numeric columns (2-theta, intensity) from this file.")
 
     def auto_detect_peaks(self):
         """Pick a 1D pattern file, detect peaks, and populate the peak list."""
@@ -755,15 +753,11 @@ class RecipeBuilder(QMainWindow):
             two_theta, intensity = self._read_xy(path)
             peaks = detect_peak_params(two_theta, intensity)
         except Exception as exc:
-            QMessageBox.critical(
-                self, "Auto-detect failed", f"Could not detect peaks:\n{exc}"
-            )
+            QMessageBox.critical(self, "Auto-detect failed", f"Could not detect peaks:\n{exc}")
             return
 
         if not peaks:
-            QMessageBox.information(
-                self, "Auto-detect", "No peaks were detected in this pattern."
-            )
+            QMessageBox.information(self, "Auto-detect", "No peaks were detected in this pattern.")
             return
 
         reply = QMessageBox.question(
@@ -838,9 +832,7 @@ class RecipeBuilder(QMainWindow):
                 min_score=0.5,
             )
         except Exception as exc:
-            QMessageBox.critical(
-                self, "Identify materials failed", f"Search-match error:\n{exc}"
-            )
+            QMessageBox.critical(self, "Identify materials failed", f"Search-match error:\n{exc}")
             return
 
         lines = [f"Searched {result.get('considered', 0)} catalog phases.", ""]

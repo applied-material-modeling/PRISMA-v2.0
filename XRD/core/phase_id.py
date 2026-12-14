@@ -61,11 +61,47 @@ _CENTERING_RULES = {
 # structure-factor sum being zero, not on the f values). Enough elements for
 # metals / oxides / nitrides / carbides; extend as needed.
 _Z = {
-    "H": 1, "B": 5, "C": 6, "N": 7, "O": 8, "F": 9, "Na": 11, "Mg": 12, "Al": 13,
-    "Si": 14, "P": 15, "S": 16, "Cl": 17, "K": 19, "Ca": 20, "Sc": 21, "Ti": 22,
-    "V": 23, "Cr": 24, "Mn": 25, "Fe": 26, "Co": 27, "Ni": 28, "Cu": 29, "Zn": 30,
-    "Ga": 31, "Ge": 32, "Y": 39, "Zr": 40, "Nb": 41, "Mo": 42, "Ag": 47, "Sn": 50,
-    "Ba": 56, "La": 57, "Ce": 58, "W": 74, "Pt": 78, "Au": 79, "Pb": 82, "U": 92,
+    "H": 1,
+    "B": 5,
+    "C": 6,
+    "N": 7,
+    "O": 8,
+    "F": 9,
+    "Na": 11,
+    "Mg": 12,
+    "Al": 13,
+    "Si": 14,
+    "P": 15,
+    "S": 16,
+    "Cl": 17,
+    "K": 19,
+    "Ca": 20,
+    "Sc": 21,
+    "Ti": 22,
+    "V": 23,
+    "Cr": 24,
+    "Mn": 25,
+    "Fe": 26,
+    "Co": 27,
+    "Ni": 28,
+    "Cu": 29,
+    "Zn": 30,
+    "Ga": 31,
+    "Ge": 32,
+    "Y": 39,
+    "Zr": 40,
+    "Nb": 41,
+    "Mo": 42,
+    "Ag": 47,
+    "Sn": 50,
+    "Ba": 56,
+    "La": 57,
+    "Ce": 58,
+    "W": 74,
+    "Pt": 78,
+    "Au": 79,
+    "Pb": 82,
+    "U": 92,
 }
 
 
@@ -84,9 +120,9 @@ def _elem_sym(name: str) -> str:
 # Verified: each row's (a1+a2+a3+a4+c) == Z. Elements not listed fall back to a
 # generic Z*exp(-4 s^2) falloff.
 _CROMER_MANN = {
-    "O":  ([3.0485, 2.2868, 1.5463, 0.867], [13.2771, 5.7011, 0.3239, 32.9089], 0.2508),
-    "C":  ([2.31, 1.02, 1.5886, 0.865], [20.8439, 10.2075, 0.5687, 51.6512], 0.2156),
-    "N":  ([12.2126, 3.1322, 2.0125, 1.1663], [0.0057, 9.8933, 28.9975, 0.5826], -11.529),
+    "O": ([3.0485, 2.2868, 1.5463, 0.867], [13.2771, 5.7011, 0.3239, 32.9089], 0.2508),
+    "C": ([2.31, 1.02, 1.5886, 0.865], [20.8439, 10.2075, 0.5687, 51.6512], 0.2156),
+    "N": ([12.2126, 3.1322, 2.0125, 1.1663], [0.0057, 9.8933, 28.9975, 0.5826], -11.529),
     "Cr": ([10.6406, 7.3537, 3.324, 1.4922], [6.1038, 0.392, 20.2626, 98.7399], 1.1832),
     "Fe": ([11.7695, 7.3573, 3.5222, 2.3045], [4.7611, 0.3072, 15.3535, 76.8805], 1.0369),
     "Ni": ([12.8376, 7.292, 4.4438, 2.38], [3.8785, 0.2565, 12.1763, 66.3421], 1.0341),
@@ -101,7 +137,7 @@ def _form_factor(el: str, s: float) -> float:
     if cm:
         a, b, c = cm
         return sum(a[i] * math.exp(-b[i] * s2) for i in range(4)) + c
-    return _Z.get(el, 0) * math.exp(-4.0 * s2)   # generic falloff fallback
+    return _Z.get(el, 0) * math.exp(-4.0 * s2)  # generic falloff fallback
 
 
 def _lorentz_polarization(two_theta: float) -> float:
@@ -136,6 +172,7 @@ class Phase:
     cubic phase only needs ``a``. ``centering`` is one of P/I/F/A/B/C/R.
     ``elements`` (e.g. ("Fe","O")) lets search_match filter by sample chemistry.
     """
+
     name: str
     a: float
     b: float | None = None
@@ -145,7 +182,7 @@ class Phase:
     gamma: float = 90.0
     centering: str = "P"
     elements: tuple = ()
-    atoms: tuple = ()   # optional ((element, x, y, z, occ), ...) for structure factors
+    atoms: tuple = ()  # optional ((element, x, y, z, occ), ...) for structure factors
 
     def __post_init__(self):
         if self.b is None:
@@ -153,19 +190,23 @@ class Phase:
         if self.c is None:
             self.c = self.a
         if self.centering not in _CENTERING_RULES:
-            raise ValueError(f"unknown centering {self.centering!r}; "
-                             f"use one of {sorted(_CENTERING_RULES)}")
+            raise ValueError(
+                f"unknown centering {self.centering!r}; " f"use one of {sorted(_CENTERING_RULES)}"
+            )
 
     def metric_tensor(self) -> np.ndarray:
         a, b, c = self.a, self.b, self.c
         ca = np.cos(np.radians(self.alpha))
         cb = np.cos(np.radians(self.beta))
         cg = np.cos(np.radians(self.gamma))
-        return np.array([
-            [a * a,      a * b * cg, a * c * cb],
-            [a * b * cg, b * b,      b * c * ca],
-            [a * c * cb, b * c * ca, c * c],
-        ], dtype=float)
+        return np.array(
+            [
+                [a * a, a * b * cg, a * c * cb],
+                [a * b * cg, b * b, b * c * ca],
+                [a * c * cb, b * c * ca, c * c],
+            ],
+            dtype=float,
+        )
 
     def reciprocal_metric(self) -> np.ndarray:
         """Inverse of the (symmetric 3x3) metric tensor, via the exact closed-form
@@ -186,9 +227,7 @@ class Phase:
         det = g11 * c11 + g12 * c12 + g13 * c13
         if det == 0:
             raise ValueError(f"degenerate cell for phase {self.name!r} (det=0)")
-        inv = np.array([[c11, c12, c13],
-                        [c12, c22, c23],
-                        [c13, c23, c33]], dtype=float) / det
+        inv = np.array([[c11, c12, c13], [c12, c22, c23], [c13, c23, c33]], dtype=float) / det
         return inv
 
 
@@ -214,23 +253,30 @@ class RefPhase:
     cell, so it is NOT usable for targeted d-spacing prediction -- only for
     search-match / identify against detected peaks.
     """
+
     name: str
     lines: tuple = ()
     elements: tuple = ()
-    source: str = ""          # provenance, e.g. "RRUFF R040024"
+    source: str = ""  # provenance, e.g. "RRUFF R040024"
 
-    def _reflections(self, wavelength: float,
-                     two_theta_range: tuple = (0.0, 180.0),
-                     hkl_max: int = 6) -> list:
+    def _reflections(
+        self, wavelength: float, two_theta_range: tuple = (0.0, 180.0), hkl_max: int = 6
+    ) -> list:
         lo, hi = two_theta_range
         out = []
         for d, hkl, mult, inten in self.lines:
             tt = two_theta_of(d, wavelength)
             if tt is None or not (lo <= tt <= hi):
                 continue
-            out.append({"two_theta": tt, "d": float(d),
-                        "hkl": tuple(hkl), "multiplicity": int(mult),
-                        "intensity": float(inten)})
+            out.append(
+                {
+                    "two_theta": tt,
+                    "d": float(d),
+                    "hkl": tuple(hkl),
+                    "multiplicity": int(mult),
+                    "intensity": float(inten),
+                }
+            )
         out.sort(key=lambda r: r["two_theta"])
         return out
 
@@ -238,9 +284,15 @@ class RefPhase:
 # A small set of well-established iron phases, ready to use. Values are standard
 # room-temperature lattice parameters (angstrom). Add your own Phase(...) freely.
 BUILTIN_PHASES = {
-    "Austenite (gamma-Fe, FCC)": Phase("Austenite (gamma-Fe, FCC)", a=3.60, centering="F", elements=("Fe",)),
-    "Ferrite (alpha-Fe, BCC)":   Phase("Ferrite (alpha-Fe, BCC)",   a=2.8664, centering="I", elements=("Fe",)),
-    "Martensite (alpha'-Fe)":    Phase("Martensite (alpha'-Fe)",    a=2.87, centering="I", elements=("Fe",)),
+    "Austenite (gamma-Fe, FCC)": Phase(
+        "Austenite (gamma-Fe, FCC)", a=3.60, centering="F", elements=("Fe",)
+    ),
+    "Ferrite (alpha-Fe, BCC)": Phase(
+        "Ferrite (alpha-Fe, BCC)", a=2.8664, centering="I", elements=("Fe",)
+    ),
+    "Martensite (alpha'-Fe)": Phase(
+        "Martensite (alpha'-Fe)", a=2.87, centering="I", elements=("Fe",)
+    ),
 }
 
 # Extended candidate CATALOG for search_match. ONLY cubic phases whose systematic
@@ -252,16 +304,24 @@ BUILTIN_PHASES = {
 # hematite, cementite, which need structure-factor support (a documented next step).
 CATALOG = {
     # metals / solid solutions
-    "Austenite (gamma-Fe, FCC)": Phase("Austenite (gamma-Fe, FCC)", a=3.60, centering="F", elements=("Fe",)),
-    "Ferrite (alpha-Fe, BCC)":   Phase("Ferrite (alpha-Fe, BCC)",   a=2.8664, centering="I", elements=("Fe",)),
-    "Martensite (alpha'-Fe)":    Phase("Martensite (alpha'-Fe)",    a=2.87, centering="I", elements=("Fe",)),
-    "Nickel (FCC)":              Phase("Nickel (FCC)",              a=3.524, centering="F", elements=("Ni",)),
-    "Chromium (BCC)":            Phase("Chromium (BCC)",            a=2.884, centering="I", elements=("Cr",)),
+    "Austenite (gamma-Fe, FCC)": Phase(
+        "Austenite (gamma-Fe, FCC)", a=3.60, centering="F", elements=("Fe",)
+    ),
+    "Ferrite (alpha-Fe, BCC)": Phase(
+        "Ferrite (alpha-Fe, BCC)", a=2.8664, centering="I", elements=("Fe",)
+    ),
+    "Martensite (alpha'-Fe)": Phase(
+        "Martensite (alpha'-Fe)", a=2.87, centering="I", elements=("Fe",)
+    ),
+    "Nickel (FCC)": Phase("Nickel (FCC)", a=3.524, centering="F", elements=("Ni",)),
+    "Chromium (BCC)": Phase("Chromium (BCC)", a=2.884, centering="I", elements=("Cr",)),
     # rock-salt (B1) oxides / nitrides / carbides: absences = F-centering (exact)
-    "Wustite (FeO, rock-salt)":  Phase("Wustite (FeO, rock-salt)",  a=4.33, centering="F", elements=("Fe", "O")),
-    "NiO (rock-salt)":           Phase("NiO (rock-salt)",           a=4.177, centering="F", elements=("Ni", "O")),
-    "TiN (rock-salt)":           Phase("TiN (rock-salt)",           a=4.242, centering="F", elements=("Ti", "N")),
-    "TiC (rock-salt)":           Phase("TiC (rock-salt)",           a=4.328, centering="F", elements=("Ti", "C")),
+    "Wustite (FeO, rock-salt)": Phase(
+        "Wustite (FeO, rock-salt)", a=4.33, centering="F", elements=("Fe", "O")
+    ),
+    "NiO (rock-salt)": Phase("NiO (rock-salt)", a=4.177, centering="F", elements=("Ni", "O")),
+    "TiN (rock-salt)": Phase("TiN (rock-salt)", a=4.242, centering="F", elements=("Ti", "N")),
+    "TiC (rock-salt)": Phase("TiC (rock-salt)", a=4.328, centering="F", elements=("Ti", "C")),
 }
 
 
@@ -274,8 +334,14 @@ def d_spacing(phase: Phase, h: int, k: int, l: int) -> float:
     s11, s12, s13 = gs[0, 0], gs[0, 1], gs[0, 2]
     s22, s23 = gs[1, 1], gs[1, 2]
     s33 = gs[2, 2]
-    inv_d2 = (h * h * s11 + k * k * s22 + l * l * s33
-              + 2 * h * k * s12 + 2 * h * l * s13 + 2 * k * l * s23)
+    inv_d2 = (
+        h * h * s11
+        + k * k * s22
+        + l * l * s33
+        + 2 * h * k * s12
+        + 2 * h * l * s13
+        + 2 * k * l * s23
+    )
     if inv_d2 <= 0:
         return np.inf
     return 1.0 / np.sqrt(inv_d2)
@@ -286,7 +352,7 @@ def two_theta_of(d: float, wavelength: float) -> float | None:
     if d <= 0:
         return None
     arg = wavelength / (2.0 * d)
-    if arg >= 1.0:          # beyond the diffraction limit
+    if arg >= 1.0:  # beyond the diffraction limit
         return None
     return 2.0 * np.degrees(np.arcsin(arg))
 
@@ -329,14 +395,26 @@ def reflections(
                 tt = two_theta_of(d, wavelength)
                 if tt is None or not (lo <= tt <= hi):
                     continue
-                inten = ((structure_factor_sq(phase.atoms, h, k, l, 1.0 / (2.0 * d))
-                          * _lorentz_polarization(tt)) if has_atoms else 0.0)
+                inten = (
+                    (
+                        structure_factor_sq(phase.atoms, h, k, l, 1.0 / (2.0 * d))
+                        * _lorentz_polarization(tt)
+                    )
+                    if has_atoms
+                    else 0.0
+                )
                 key = round(1.0 / (d * d), 6)
                 cand = (h, k, l)
                 g = groups.get(key)
                 if g is None:
-                    groups[key] = {"two_theta": tt, "d": d, "hkl": cand,
-                                   "multiplicity": 1, "intensity": inten, "_repI": inten}
+                    groups[key] = {
+                        "two_theta": tt,
+                        "d": d,
+                        "hkl": cand,
+                        "multiplicity": 1,
+                        "intensity": inten,
+                        "_repI": inten,
+                    }
                 else:
                     g["multiplicity"] += 1
                     g["intensity"] += inten
@@ -349,7 +427,7 @@ def reflections(
     if has_atoms:
         maxI = max((g["intensity"] for g in out), default=0.0)
         thresh = 1e-4 * maxI
-        out = [g for g in out if g["intensity"] > thresh]   # drop systematic absences
+        out = [g for g in out if g["intensity"] > thresh]  # drop systematic absences
     for g in out:
         g.pop("_repI", None)
     out.sort(key=lambda r: r["two_theta"])
@@ -359,6 +437,7 @@ def reflections(
 # --------------------------------------------------------------------------- #
 # Identification
 # --------------------------------------------------------------------------- #
+
 
 def _fmt_hkl(hkl) -> str:
     return "".join((str(i) if i >= 0 else f"-{-i}") for i in hkl)
@@ -445,13 +524,13 @@ def identify(
                     cost[i, j] = d + intensity_weight * (1.0 - rel) * tol
         try:
             from scipy.optimize import linear_sum_assignment
+
             ri, cj = linear_sum_assignment(cost)
             for i, j in zip(ri, cj, strict=False):
                 if cost[i, j] < BIG:
                     matched[i] = j
         except ImportError:
-            order = np.dstack(np.unravel_index(np.argsort(cost, axis=None),
-                                               cost.shape))[0]
+            order = np.dstack(np.unravel_index(np.argsort(cost, axis=None), cost.shape))[0]
             ut, ur = set(), set()
             for i, j in order:
                 if cost[i, j] >= BIG:
@@ -465,30 +544,41 @@ def identify(
     assignments, unassigned = [], []
     for i, p in enumerate(peaks):
         alts = sorted(
-            ((abs(p - tt), name, hkl, tt) for (tt, name, hkl, _m, _rel) in pool
-             if abs(p - tt) <= tol),
+            (
+                (abs(p - tt), name, hkl, tt)
+                for (tt, name, hkl, _m, _rel) in pool
+                if abs(p - tt) <= tol
+            ),
             key=lambda t: t[0],
         )
-        alt_list = [(name, _fmt_hkl(hkl), round(tt, 4), round(d, 4))
-                    for (d, name, hkl, tt) in alts]
+        alt_list = [(name, _fmt_hkl(hkl), round(tt, 4), round(d, 4)) for (d, name, hkl, tt) in alts]
         j = matched.get(i)
         if j is None:
             unassigned.append(round(float(p), 4))
-            assignments.append({
-                "two_theta": round(float(p), 4), "phase": None, "hkl": None,
-                "pred_two_theta": None, "delta": None, "alternatives": alt_list,
-            })
+            assignments.append(
+                {
+                    "two_theta": round(float(p), 4),
+                    "phase": None,
+                    "hkl": None,
+                    "pred_two_theta": None,
+                    "delta": None,
+                    "alternatives": alt_list,
+                }
+            )
         else:
             tt, name, hkl, _m, _rel = pool[j]
-            assignments.append({
-                "two_theta": round(float(p), 4),
-                "phase": name,
-                "hkl": _fmt_hkl(hkl),
-                "pred_two_theta": round(float(tt), 4),
-                "delta": round(float(p - tt), 4),
-                "alternatives": [a for a in alt_list
-                                 if not (a[0] == name and a[1] == _fmt_hkl(hkl))],
-            })
+            assignments.append(
+                {
+                    "two_theta": round(float(p), 4),
+                    "phase": name,
+                    "hkl": _fmt_hkl(hkl),
+                    "pred_two_theta": round(float(tt), 4),
+                    "delta": round(float(p - tt), 4),
+                    "alternatives": [
+                        a for a in alt_list if not (a[0] == name and a[1] == _fmt_hkl(hkl))
+                    ],
+                }
+            )
 
     # --- per-phase presence report ------------------------------------------
     # For each phase, how many of its predicted lines have SOME detected peak
@@ -506,13 +596,13 @@ def identify(
                     deltas.append(abs(peaks[jmin] - r["two_theta"]))
                     matched_hkls.append(_fmt_hkl(r["hkl"]))
                     continue
-            missing.append((_fmt_hkl(r["hkl"]), round(r["two_theta"], 3),
-                            r["multiplicity"]))
+            missing.append((_fmt_hkl(r["hkl"]), round(r["two_theta"], 3), r["multiplicity"]))
         n_match = len(matched_hkls)
         frac = n_match / n_exp if n_exp else 0.0
         # "strong" lines = top-multiplicity third; flag if those are missing
-        strong_missing = [m for m in missing
-                          if m[2] >= (max((r["multiplicity"] for r in refls), default=0) * 0.5)]
+        strong_missing = [
+            m for m in missing if m[2] >= (max((r["multiplicity"] for r in refls), default=0) * 0.5)
+        ]
         phase_report[ph.name] = {
             "n_expected": n_exp,
             "n_matched": n_match,
@@ -539,21 +629,25 @@ def print_report(result: dict):
     for a in result["assignments"]:
         if a["phase"] is None:
             alt = f"  [{len(a['alternatives'])} near]" if a["alternatives"] else ""
-            print(f"{a['two_theta']:8.3f}  {'-- unassigned --':<26} "
-                  f"{'':>5} {'':>7} {'':>7}{alt}")
+            print(
+                f"{a['two_theta']:8.3f}  {'-- unassigned --':<26} " f"{'':>5} {'':>7} {'':>7}{alt}"
+            )
         else:
             na = len(a["alternatives"])
             altflag = f"  (+{na} alt)" if na else ""
-            print(f"{a['two_theta']:8.3f}  {a['phase']:<26} {a['hkl']:>5} "
-                  f"{a['pred_two_theta']:7.3f} {a['delta']:+7.3f}{altflag}")
+            print(
+                f"{a['two_theta']:8.3f}  {a['phase']:<26} {a['hkl']:>5} "
+                f"{a['pred_two_theta']:7.3f} {a['delta']:+7.3f}{altflag}"
+            )
     print("\nPHASE PRESENCE:")
     for name, r in result["phase_report"].items():
         tag = "PRESENT" if r["present"] else "not confident"
         md = f"{r['mean_abs_delta']:.3f}" if r["mean_abs_delta"] is not None else "  -  "
-        print(f"  {name:<26} {tag:<14} matched {r['n_matched']}/{r['n_expected']} "
-              f"(frac {r['matched_fraction']:.2f}, mean|d| {md} deg)")
-    print(f"\nunassigned peaks (candidate unknown/other phase): "
-          f"{len(result['unassigned'])}")
+        print(
+            f"  {name:<26} {tag:<14} matched {r['n_matched']}/{r['n_expected']} "
+            f"(frac {r['matched_fraction']:.2f}, mean|d| {md} deg)"
+        )
+    print(f"\nunassigned peaks (candidate unknown/other phase): " f"{len(result['unassigned'])}")
     if result["unassigned"]:
         print("  " + ", ".join(f"{v:.3f}" for v in result["unassigned"]))
 
@@ -593,9 +687,12 @@ def default_catalog(refresh: bool = False) -> dict:
     import os
 
     from XRD.core.cif_import import phase_from_cif  # lazy import avoids a circular import
-    nice = {"magnetite_Fe3O4": "Magnetite (Fe3O4)",
-            "hematite_Fe2O3": "Hematite (Fe2O3)",
-            "chromia_Cr2O3": "Chromia (Cr2O3)"}
+
+    nice = {
+        "magnetite_Fe3O4": "Magnetite (Fe3O4)",
+        "hematite_Fe2O3": "Hematite (Fe2O3)",
+        "chromia_Cr2O3": "Chromia (Cr2O3)",
+    }
     cat = dict(CATALOG)
     sdir = os.path.join(os.path.dirname(__file__), "structures")
     for path in sorted(glob.glob(os.path.join(sdir, "*.cif"))):
@@ -611,6 +708,7 @@ def default_catalog(refresh: bool = False) -> dict:
     if os.path.isdir(rdir):
         try:
             from XRD.core.rruff_ref import load_rruff
+
             existing = {n.split(" (")[0].strip().lower() for n in cat}
             for name, rp in load_rruff(rdir, max_per_mineral=1).items():
                 if name.strip().lower() in existing:
@@ -646,8 +744,18 @@ def _score_phase(peaks, refls, tol):
     return score, matched, (float(np.mean(deltas)) if deltas else None)
 
 
-def search_match(peaks, catalog=None, *, wavelength, tol=0.06, elements=None,
-                 two_theta_range=None, min_score=0.5, max_phases=5, hkl_max=6):
+def search_match(
+    peaks,
+    catalog=None,
+    *,
+    wavelength,
+    tol=0.06,
+    elements=None,
+    two_theta_range=None,
+    min_score=0.5,
+    max_phases=5,
+    hkl_max=6,
+):
     """Identify which phases are present by ranking a catalog against the peaks --
     no need to name the phases in advance (constrained search-match).
 
@@ -675,8 +783,11 @@ def search_match(peaks, catalog=None, *, wavelength, tol=0.06, elements=None,
         phases = [p for p in phases if {e.lower() for e in p.elements} <= elset and p.elements]
 
     if two_theta_range is None:
-        two_theta_range = ((max(0.0, peaks_all.min() - 0.5), peaks_all.max() + 0.5)
-                           if peaks_all.size else (0.0, 180.0))
+        two_theta_range = (
+            (max(0.0, peaks_all.min() - 0.5), peaks_all.max() + 0.5)
+            if peaks_all.size
+            else (0.0, 180.0)
+        )
 
     refls = {p.name: reflections(p, wavelength, two_theta_range, hkl_max) for p in phases}
 
@@ -690,21 +801,32 @@ def search_match(peaks, catalog=None, *, wavelength, tol=0.06, elements=None,
                 continue
             score, matched, mean_d = _score_phase(remaining, refls[p.name], tol)
             if best is None or score > best["score"]:
-                best = {"phase": p.name, "score": score, "matched": matched,
-                        "mean_abs_delta": mean_d}
+                best = {
+                    "phase": p.name,
+                    "score": score,
+                    "matched": matched,
+                    "mean_abs_delta": mean_d,
+                }
         if best is None or best["score"] < min_score:
             break
         chosen.append(best["phase"])
         # remove peaks explained by this phase from the remaining pool
         explained = {round(v, 6) for v in best["matched"]}
         remaining = [v for v in remaining if round(v, 6) not in explained]
-        identified.append({"phase": best["phase"], "score": round(best["score"], 3),
-                           "mean_abs_delta": best["mean_abs_delta"],
-                           "explains": sorted(best["matched"])})
+        identified.append(
+            {
+                "phase": best["phase"],
+                "score": round(best["score"], 3),
+                "mean_abs_delta": best["mean_abs_delta"],
+                "explains": sorted(best["matched"]),
+            }
+        )
 
-    return {"identified": identified,
-            "unexplained": [round(v, 4) for v in remaining],
-            "considered": len(phases)}
+    return {
+        "identified": identified,
+        "unexplained": [round(v, 4) for v in remaining],
+        "considered": len(phases),
+    }
 
 
 def print_search(result):
@@ -714,8 +836,10 @@ def print_search(result):
         print("no phase matched above threshold.")
     for i, r in enumerate(result["identified"], 1):
         md = f"{r['mean_abs_delta']:.3f}" if r["mean_abs_delta"] is not None else " - "
-        print(f"  {i}. {r['phase']:<28} score={r['score']:.2f}  "
-              f"explains {len(r['explains'])} peaks  (mean|d| {md} deg)")
+        print(
+            f"  {i}. {r['phase']:<28} score={r['score']:.2f}  "
+            f"explains {len(r['explains'])} peaks  (mean|d| {md} deg)"
+        )
     print(f"\nunexplained peaks: {len(result['unexplained'])}")
     if result["unexplained"]:
         print("  " + ", ".join(f"{v:.3f}" for v in result["unexplained"]))

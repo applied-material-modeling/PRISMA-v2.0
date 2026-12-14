@@ -60,16 +60,26 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("pattern", help="two-column (2-theta, intensity) file: .csv/.xy/.txt")
     parser.add_argument("--out", default=None, help="output JSON path (default: print to stdout)")
-    parser.add_argument("--snr", type=float, default=3.0, help="detection threshold in noise sigma (default 3.0)")
-    parser.add_argument("--no-shoulders", action="store_true",
-                        help="disable shoulder recovery (max precision, fewer peaks)")
-    parser.add_argument("--half-window", type=float, default=0.2,
-                        help="minimum half-width of each peak's limits, in degrees (default 0.2)")
+    parser.add_argument(
+        "--snr", type=float, default=3.0, help="detection threshold in noise sigma (default 3.0)"
+    )
+    parser.add_argument(
+        "--no-shoulders",
+        action="store_true",
+        help="disable shoulder recovery (max precision, fewer peaks)",
+    )
+    parser.add_argument(
+        "--half-window",
+        type=float,
+        default=0.2,
+        help="minimum half-width of each peak's limits, in degrees (default 0.2)",
+    )
     args = parser.parse_args(argv)
 
     two_theta, intensity = _read_xy(args.pattern)
     peaks = detect_peak_params(
-        two_theta, intensity,
+        two_theta,
+        intensity,
         half_window=args.half_window,
         snr=args.snr,
         shoulders=not args.no_shoulders,

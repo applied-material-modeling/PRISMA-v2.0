@@ -48,6 +48,7 @@ logger = logging.getLogger(__name__)
 # Background / noise helpers (self-contained; GSAS-II is not required here)
 # --------------------------------------------------------------------------- #
 
+
 def _snip_background(y: np.ndarray, max_window: int = 40) -> np.ndarray:
     """SNIP background estimate (Ryan et al., NIMB 34 (1988) 396)."""
     y = np.asarray(y, dtype=float)
@@ -120,6 +121,7 @@ def _refine_centroid(x: np.ndarray, y: np.ndarray, idx: int, half: int = 3) -> f
 # Detection
 # --------------------------------------------------------------------------- #
 
+
 def detect_peaks(
     two_theta: np.ndarray,
     intensity: np.ndarray,
@@ -171,7 +173,9 @@ def detect_peaks(
 
     threshold = snr * noise
     distance = max(1, round(min_fwhm_deg / dx))
-    primary, _ = _scipy_find_peaks(y_smooth, height=threshold, prominence=threshold, distance=distance)
+    primary, _ = _scipy_find_peaks(
+        y_smooth, height=threshold, prominence=threshold, distance=distance
+    )
     idx_list: list[int] = list(primary)
 
     if shoulders:
@@ -258,7 +262,10 @@ def detect_peaks_in_dataset(
         ValueError: if the dataset has no ``two_theta``/``intensity_avg`` populated
             (e.g. before the processing pipeline / load() has run).
     """
-    if getattr(dataset, "two_theta", None) is None or getattr(dataset, "intensity_avg", None) is None:
+    if (
+        getattr(dataset, "two_theta", None) is None
+        or getattr(dataset, "intensity_avg", None) is None
+    ):
         raise ValueError(
             "dataset.two_theta and dataset.intensity_avg must be populated "
             "(run the processing pipeline or load() first) before peak detection"
@@ -281,6 +288,7 @@ def detect_peaks_in_dataset(
 # independent synthetic ground truth. It is OPT-IN: callers wanting the richer,
 # filtered output with confidence call detect_peaks_with_confidence(); detect_peaks()
 # and detect_peak_params() keep their exact prior behaviour.
+
 
 def _merge_splits(pos, height, sep_deg=0.06):
     """Collapse peaks within ``sep_deg`` of each other (the shoulder detector can
@@ -319,7 +327,7 @@ def _garbage_ok(xg, ym, p, k=3.0, half_deg=0.08):
     dx = (xg[-1] - xg[0]) / (len(xg) - 1)
     j = round((p - xg[0]) / dx)
     w = max(2, round(half_deg / dx))
-    peak = ym[max(0, j - w):j + w + 1].max()
+    peak = ym[max(0, j - w) : j + w + 1].max()
     base = np.percentile(ym, 25)
     low = ym[ym <= np.percentile(ym, 50)]
     noise = 1.4826 * np.median(np.abs(low - np.median(low))) + 1e-9
@@ -422,7 +430,9 @@ def detect_peaks_with_confidence(
     y_smooth = gaussian_filter1d(y_corr, smooth_sigma_pts) if smooth_sigma_pts > 0 else y_corr
     threshold = snr * noise
     distance = max(1, round(min_fwhm_deg / dx))
-    primary, _ = _scipy_find_peaks(y_smooth, height=threshold, prominence=threshold, distance=distance)
+    primary, _ = _scipy_find_peaks(
+        y_smooth, height=threshold, prominence=threshold, distance=distance
+    )
     idx_list = list(primary)
     if shoulders:
         nd2 = -gaussian_filter1d(y_corr, max(1.0, smooth_sigma_pts), order=2)
@@ -469,7 +479,7 @@ def detect_peaks_with_confidence(
     # Fix 3: persistence (only when frames provided) + confidence / label.
     F = None if frames is None else np.asarray(frames, float)
     peaks = []
-    for (p, h, pr) in cand:
+    for p, h, pr in cand:
         persistence = None
         if F is not None:
             run = _consecutive_run(xg, F, p)
@@ -489,13 +499,15 @@ def detect_peaks_with_confidence(
             label = "medium"
         else:
             label = "weak"
-        peaks.append({
-            "pos": round(p, 4),
-            "snr": round(float(peak_snr), 1),
-            "prominence": round(float(pr), 4),
-            "persistence": None if persistence is None else round(float(persistence), 3),
-            "confidence": round(float(conf), 3),
-            "label": label,
-        })
+        peaks.append(
+            {
+                "pos": round(p, 4),
+                "snr": round(float(peak_snr), 1),
+                "prominence": round(float(pr), 4),
+                "persistence": None if persistence is None else round(float(persistence), 3),
+                "confidence": round(float(conf), 3),
+                "label": label,
+            }
+        )
     peaks.sort(key=lambda d: d["pos"])
     return {"peaks": peaks, "n_raw": int(pos.size), "n_final": len(peaks)}

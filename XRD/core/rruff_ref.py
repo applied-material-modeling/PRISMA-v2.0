@@ -57,17 +57,40 @@ def _rruff_id(filename: str) -> str:
 # element filter in search_match can constrain RRUFF entries too. Minerals not listed
 # get elements=() (always allowed only when the caller does not filter by element).
 _MINERAL_ELEMENTS = {
-    "hematite": ("Fe", "O"), "magnetite": ("Fe", "O"), "maghemite": ("Fe", "O"),
-    "wustite": ("Fe", "O"), "goethite": ("Fe", "O", "H"), "lepidocrocite": ("Fe", "O", "H"),
-    "ferrihydrite": ("Fe", "O", "H"), "siderite": ("Fe", "C", "O"),
-    "wuestite": ("Fe", "O"), "ilmenite": ("Fe", "Ti", "O"), "chromite": ("Fe", "Cr", "O"),
-    "eskolaite": ("Cr", "O"), "corundum": ("Al", "O"), "quartz": ("Si", "O"),
-    "cristobalite": ("Si", "O"), "tridymite": ("Si", "O"), "rutile": ("Ti", "O"),
-    "anatase": ("Ti", "O"), "brookite": ("Ti", "O"), "spinel": ("Mg", "Al", "O"),
-    "periclase": ("Mg", "O"), "lime": ("Ca", "O"), "cohenite": ("Fe", "C"),
-    "cementite": ("Fe", "C"), "graphite": ("C",), "diamond": ("C",),
-    "nickel": ("Ni",), "copper": ("Cu",), "aluminum": ("Al",), "aluminium": ("Al",),
-    "silicon": ("Si",), "iron": ("Fe",), "taenite": ("Fe", "Ni"), "kamacite": ("Fe", "Ni"),
+    "hematite": ("Fe", "O"),
+    "magnetite": ("Fe", "O"),
+    "maghemite": ("Fe", "O"),
+    "wustite": ("Fe", "O"),
+    "goethite": ("Fe", "O", "H"),
+    "lepidocrocite": ("Fe", "O", "H"),
+    "ferrihydrite": ("Fe", "O", "H"),
+    "siderite": ("Fe", "C", "O"),
+    "wuestite": ("Fe", "O"),
+    "ilmenite": ("Fe", "Ti", "O"),
+    "chromite": ("Fe", "Cr", "O"),
+    "eskolaite": ("Cr", "O"),
+    "corundum": ("Al", "O"),
+    "quartz": ("Si", "O"),
+    "cristobalite": ("Si", "O"),
+    "tridymite": ("Si", "O"),
+    "rutile": ("Ti", "O"),
+    "anatase": ("Ti", "O"),
+    "brookite": ("Ti", "O"),
+    "spinel": ("Mg", "Al", "O"),
+    "periclase": ("Mg", "O"),
+    "lime": ("Ca", "O"),
+    "cohenite": ("Fe", "C"),
+    "cementite": ("Fe", "C"),
+    "graphite": ("C",),
+    "diamond": ("C",),
+    "nickel": ("Ni",),
+    "copper": ("Cu",),
+    "aluminum": ("Al",),
+    "aluminium": ("Al",),
+    "silicon": ("Si",),
+    "iron": ("Fe",),
+    "taenite": ("Fe", "Ni"),
+    "kamacite": ("Fe", "Ni"),
 }
 
 
@@ -111,19 +134,21 @@ def parse_rruff(text: str, name: str = "", source: str = "") -> RefPhase | None:
         if s <= 0.0:
             continue
         d = lam / (2.0 * s)
-        lines.append((d, (h, k, l), mult, 0.0))   # RRUFF gives no intensities here
+        lines.append((d, (h, k, l), mult, 0.0))  # RRUFF gives no intensities here
 
     if not lines:
         return None
 
     short = name.strip().lower()
     elements = _MINERAL_ELEMENTS.get(short, ())
-    return RefPhase(name=name or "rruff-phase", lines=tuple(lines),
-                    elements=elements, source=source)
+    return RefPhase(
+        name=name or "rruff-phase", lines=tuple(lines), elements=elements, source=source
+    )
 
 
-def load_rruff(directory: str, *, elements=None, minerals=None,
-               max_per_mineral: int = 1, name_prefix: str = "") -> dict:
+def load_rruff(
+    directory: str, *, elements=None, minerals=None, max_per_mineral: int = 1, name_prefix: str = ""
+) -> dict:
     """Load a folder of RRUFF .txt files into a {display_name: RefPhase} dict.
 
     directory       : folder of '*Cell_Refinement_Data*.txt' files.
@@ -160,7 +185,9 @@ def load_rruff(directory: str, *, elements=None, minerals=None,
         if rp is None:
             continue
         # keep only if we KNOW the chemistry and it fits the sample
-        if elset is not None and (not rp.elements or not ({e.lower() for e in rp.elements} <= elset)):
+        if elset is not None and (
+            not rp.elements or not ({e.lower() for e in rp.elements} <= elset)
+        ):
             continue
         disp = f"{name_prefix}{mineral}"
         if disp in out:

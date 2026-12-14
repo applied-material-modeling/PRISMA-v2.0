@@ -52,9 +52,7 @@ def read_xy(path: str) -> tuple[np.ndarray, np.ndarray]:
             continue
         if arr.ndim == 2 and arr.shape[1] >= 2:
             return arr[:, 0].astype(float), arr[:, 1].astype(float)
-    raise ValueError(
-        f"{path}: could not read two numeric columns (2-theta, intensity)."
-    )
+    raise ValueError(f"{path}: could not read two numeric columns (2-theta, intensity).")
 
 
 def detect_active_peaks(
@@ -112,9 +110,7 @@ def fill_active_peaks_from_recipe(recipe: dict) -> list[PeakParams] | None:
     two_theta, intensity = read_xy(pattern_file)
     detect_kwargs = dict(recipe.get("auto_peaks_options", {}))
     peaks = detect_active_peaks(two_theta, intensity, **detect_kwargs)
-    logger.info(
-        "auto_peaks: detected %d peak(s) from %s", len(peaks), pattern_file
-    )
+    logger.info("auto_peaks: detected %d peak(s) from %s", len(peaks), pattern_file)
     return peaks
 
 

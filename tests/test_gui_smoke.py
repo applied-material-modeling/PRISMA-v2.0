@@ -76,8 +76,13 @@ def test_heatmap_with_string_exposure_in_situ(qapp, make_dataset, real_gsas_para
     cols = ["pos", "area", "d", "strain"]
     data = np.full((1, 5, 4, len(cols)), 0.001, dtype="float32")
     ds = make_dataset(
-        n_peaks=1, n_frames=5, n_azimuths=4, measurement_cols=cols,
-        data=data, finalize=False, params=params_in,
+        n_peaks=1,
+        n_frames=5,
+        n_azimuths=4,
+        measurement_cols=cols,
+        data=data,
+        finalize=False,
+        params=params_in,
     )
     ds._numpy_frame_numbers[0] = np.arange(5)
     ds._numpy_azimuth_angles[0] = np.array([-90.0, -30.0, 30.0, 90.0], dtype="float32")
@@ -131,8 +136,13 @@ def test_heatmap_sliding_average(qapp, make_dataset, real_gsas_params, monkeypat
     cols = ["pos", "area", "d", "strain"]
     data = np.full((1, 6, 4, len(cols)), 0.001, dtype="float32")
     ds = make_dataset(
-        n_peaks=1, n_frames=6, n_azimuths=4, measurement_cols=cols,
-        data=data, finalize=False, params=real_gsas_params,
+        n_peaks=1,
+        n_frames=6,
+        n_azimuths=4,
+        measurement_cols=cols,
+        data=data,
+        finalize=False,
+        params=real_gsas_params,
     )
     ds._numpy_frame_numbers[0] = np.arange(6)
     ds._numpy_azimuth_angles[0] = np.array([-90.0, -30.0, 30.0, 90.0], dtype="float32")
@@ -198,8 +208,13 @@ def test_export_and_batch_operations(qapp, make_dataset, real_gsas_params, monke
     cols = ["pos", "area", "d", "strain"]
     data = np.full((1, 6, 4, len(cols)), 0.003, dtype="float32")
     ds = make_dataset(
-        n_peaks=1, n_frames=6, n_azimuths=4, measurement_cols=cols,
-        data=data, finalize=False, params=real_gsas_params,
+        n_peaks=1,
+        n_frames=6,
+        n_azimuths=4,
+        measurement_cols=cols,
+        data=data,
+        finalize=False,
+        params=real_gsas_params,
     )
     ds._numpy_frame_numbers[0] = np.arange(6)
     ds._numpy_azimuth_angles[0] = np.array([-90.0, -30.0, 30.0, 90.0], dtype="float32")
@@ -210,10 +225,20 @@ def test_export_and_batch_operations(qapp, make_dataset, real_gsas_params, monke
     try:
         window.current_dataset = ds
         base = {
-            "measurement": "strain", "peak_idx": 0, "range_type": "full", "mode": "Standard",
-            "auto_scale": True, "vmin": None, "vmax": None, "colormap": "viridis",
-            "sliding_avg": False, "sliding_avg_window": 3, "azimuth_start": -180,
-            "azimuth_end": 180, "show_frame_ticks": False, "theme": "light",
+            "measurement": "strain",
+            "peak_idx": 0,
+            "range_type": "full",
+            "mode": "Standard",
+            "auto_scale": True,
+            "vmin": None,
+            "vmax": None,
+            "colormap": "viridis",
+            "sliding_avg": False,
+            "sliding_avg_window": 3,
+            "azimuth_start": -180,
+            "azimuth_end": 180,
+            "show_frame_ticks": False,
+            "theme": "light",
         }
         window.analysis_tabs.currentWidget().get_params = lambda: dict(base)
 
@@ -278,8 +303,14 @@ def test_process_tab_recipe_listing(qapp, tmp_path, monkeypatch):
     recdir = tmp_path / "Params" / "recipes"
     recdir.mkdir(parents=True)
     (recdir / "r1.json").write_text(
-        json.dumps({"sample": "S", "active_peaks": [
-            {"name": "M", "miller_index": "211", "position": 6.78, "limits": [6.5, 7.1]}]})
+        json.dumps(
+            {
+                "sample": "S",
+                "active_peaks": [
+                    {"name": "M", "miller_index": "211", "position": 6.78, "limits": [6.5, 7.1]}
+                ],
+            }
+        )
     )
 
     pt = ProcessTab(workspace_path=str(tmp_path))

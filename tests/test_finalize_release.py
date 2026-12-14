@@ -32,8 +32,13 @@ def _built(make_dataset, real_gsas_params):
     data = rng.uniform(1.0, 9.0, size=(2, 5, 4, len(cols))).astype("float32")
     data[0, 1, 2, 0] = np.nan  # carry a NaN through finalize + save/load
     ds = make_dataset(
-        n_peaks=2, n_frames=5, n_azimuths=4, measurement_cols=cols,
-        data=data, finalize=False, params=real_gsas_params,
+        n_peaks=2,
+        n_frames=5,
+        n_azimuths=4,
+        measurement_cols=cols,
+        data=data,
+        finalize=False,
+        params=real_gsas_params,
     )
     ds._numpy_frame_numbers[0] = np.arange(5)
     ds._numpy_frame_numbers[1] = np.arange(5)

@@ -24,7 +24,11 @@ class FakeImage:
 
     def __init__(self, file_masks, has_masks=True):
         self._empty = {
-            "Points": [], "Rings": [], "Arcs": [], "Polygons": [], "Frames": [],
+            "Points": [],
+            "Rings": [],
+            "Arcs": [],
+            "Polygons": [],
+            "Frames": [],
             "Thresholds": [(0, 1e9), [0, 1e9]],
         }
         self.data = {"Masks": dict(self._empty)} if has_masks else {}
@@ -52,21 +56,25 @@ class FakeImage:
 
 def _params(mask_file="", mask_sigma=None, mask_threshold_min=None, mask_threshold_max=None):
     return SimpleNamespace(
-        mask_file=mask_file, mask_sigma=mask_sigma,
-        mask_threshold_min=mask_threshold_min, mask_threshold_max=mask_threshold_max,
+        mask_file=mask_file,
+        mask_sigma=mask_sigma,
+        mask_threshold_min=mask_threshold_min,
+        mask_threshold_max=mask_threshold_max,
     )
 
 
 def test_mask_file_applies_simple_masks_and_drops_polygons(tmp_path):
     mf = tmp_path / "m.immask"
     mf.write_text("Points:[[126.678, 66.134, 1.0]]\n")  # content irrelevant (loadMasks mocked)
-    img = FakeImage({
-        "Points": [[126.678, 66.134, 1.0]],
-        "Rings": [[6.78, 0.1]],
-        "Arcs": [[6.78, 90.0, 20.0, 0.1]],
-        "Polygons": [[[1, 2], [3, 4], [5, 6]]],
-        "Frames": [[[0, 0], [1, 1]]],
-    })
+    img = FakeImage(
+        {
+            "Points": [[126.678, 66.134, 1.0]],
+            "Rings": [[6.78, 0.1]],
+            "Arcs": [[6.78, 90.0, 20.0, 0.1]],
+            "Polygons": [[[1, 2], [3, 4], [5, 6]]],
+            "Frames": [[[0, 0], [1, 1]]],
+        }
+    )
     _apply_masks(img, _params(mask_file=str(mf)))
     # Points/Rings/Arcs are the supported "simple" masks — all survive.
     assert img.data["Masks"]["Points"] == [[126.678, 66.134, 1.0]]
@@ -88,10 +96,12 @@ def test_mask_file_thresholds_not_leaked(tmp_path):
     """
     mf = tmp_path / "m.immask"
     mf.write_text("Points:[[126.678, 66.134, 1.0]]\nThresholds:[(0, 65000), [500, 40000]]\n")
-    img = FakeImage({
-        "Points": [[126.678, 66.134, 1.0]],
-        "Thresholds": [(0, 65000), [500, 40000]],  # file carries a narrowed threshold
-    })
+    img = FakeImage(
+        {
+            "Points": [[126.678, 66.134, 1.0]],
+            "Thresholds": [(0, 65000), [500, 40000]],  # file carries a narrowed threshold
+        }
+    )
     _apply_masks(img, _params(mask_file=str(mf)))  # recipe sets NO threshold
     assert img.data["Masks"]["Points"] == [[126.678, 66.134, 1.0]]  # simple mask applied
     # The file's threshold must NOT leak — Step 2 (recipe thresholds) stays in control.

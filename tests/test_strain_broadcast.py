@@ -31,9 +31,7 @@ def _ds(params, d_plane, cols=("d", "strain", "abs strain")):
 
 
 def _expected_strain(d_plane, reference_d):
-    ref = np.broadcast_to(
-        reference_d[:, np.newaxis, :], d_plane.shape
-    ).astype("float32")
+    ref = np.broadcast_to(reference_d[:, np.newaxis, :], d_plane.shape).astype("float32")
     d = d_plane.astype("float32")
     strain = np.full(d.shape, np.nan, dtype="float32")
     mask = (d != 0) & ~np.isnan(d) & (ref != 0) & ~np.isnan(ref)
@@ -45,11 +43,11 @@ def test_construction_strain_matches_formula(real_gsas_params):
     rng = np.random.default_rng(0)
     d_plane = rng.uniform(5.0, 9.0, size=(2, 5, 4)).astype("float32")
     # Plant sentinels that exercise every masked branch:
-    d_plane[0, 0, 0] = 0.0          # d == 0  -> NaN out
-    d_plane[1, 2, 1] = np.nan       # d NaN   -> NaN out
+    d_plane[0, 0, 0] = 0.0  # d == 0  -> NaN out
+    d_plane[1, 2, 1] = np.nan  # d NaN   -> NaN out
     reference_d = rng.uniform(5.0, 9.0, size=(2, 4)).astype("float32")
-    reference_d[0, 3] = 0.0         # ref == 0  -> NaN out (whole frame column)
-    reference_d[1, 0] = np.nan      # ref NaN   -> NaN out
+    reference_d[0, 3] = 0.0  # ref == 0  -> NaN out (whole frame column)
+    reference_d[1, 0] = np.nan  # ref NaN   -> NaN out
 
     ds = _ds(real_gsas_params, d_plane)
     ds.calculate_strain(reference_d)

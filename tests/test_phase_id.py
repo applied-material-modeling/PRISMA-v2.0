@@ -46,8 +46,13 @@ def test_centering_rules():
 def test_identify_austenite_martensite():
     au = Phase("Austenite", a=3.60, centering="F", elements=("Fe",))
     ma = Phase("Martensite", a=2.87, centering="I", elements=("Fe",))
-    peaks = [_cubic_tt(3.60, 1, 1, 1), _cubic_tt(3.60, 2, 0, 0),
-             _cubic_tt(2.87, 1, 1, 0), _cubic_tt(2.87, 2, 1, 1), 5.00]
+    peaks = [
+        _cubic_tt(3.60, 1, 1, 1),
+        _cubic_tt(3.60, 2, 0, 0),
+        _cubic_tt(2.87, 1, 1, 0),
+        _cubic_tt(2.87, 2, 1, 1),
+        5.00,
+    ]
     res = identify(peaks, [au, ma], wavelength=LAM, tol=0.06)
 
     def near(tt):
@@ -131,8 +136,13 @@ def test_search_match_identifies_rruff_silicon():
     """Search-match uses the RRUFF Silicon entry to identify Si lines in an Al/Si mix."""
     # Si diamond-cubic lines at lambda=0.1729 (from the AlSiCu sample)
     si_peaks = [3.15, 5.15, 6.04, 8.95]
-    res = search_match(si_peaks, wavelength=0.1729,
-                       elements=["Al", "Si", "Cu", "O"], tol=0.08,
-                       max_phases=4, min_score=0.4)
+    res = search_match(
+        si_peaks,
+        wavelength=0.1729,
+        elements=["Al", "Si", "Cu", "O"],
+        tol=0.08,
+        max_phases=4,
+        min_score=0.4,
+    )
     names = {r["phase"] for r in res["identified"]}
     assert "Silicon" in names
