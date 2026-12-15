@@ -61,6 +61,26 @@ pip install -r requirements.txt
 pip install -r installer/requirements_build.txt
 ```
 
+### GSAS-II must be importable at build time (critical)
+
+`PRISMA.spec` bundles GSAS-II into the executable **only if `import GSASII` succeeds
+in the build environment**. If it does not, the spec prints a warning, skips the
+GSAS-II bundle, and produces an exe that launches but reports "GSAS-II unavailable"
+on any processing step. Before building, confirm:
+
+```bash
+python -c "import GSASII; from GSASII import GSASIIpath; GSASIIpath.SetBinaryPath(); import GSASII.GSASIIscriptable; print('GSAS-II OK', GSASIIpath.binaryPath)"
+```
+
+This must print `GSAS-II OK` and a non-empty binary path. If `GSASII` is installed but
+not on the build interpreter's path, add its root to the environment (e.g. a `.pth`
+file in the venv's `site-packages` pointing at the GSAS-II checkout, or set
+`PYTHONPATH`). The build interpreter's Python version **must match** the GSAS-II
+compiled binaries (the `GSASII-bin/*_p3.13_*` directory implies a Python 3.13 build).
+A successful build prints `[PRISMA.spec] Bundling GSAS-II package: ...` and
+`Bundling GSAS-II binaries: ...`; the warning `GSAS-II NOT bundled` means the exe will
+not be able to process data.
+
 ### Directory Structure
 
 Ensure you're in the PRISMA root directory:

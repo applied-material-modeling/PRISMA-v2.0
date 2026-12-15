@@ -110,3 +110,8 @@ scripts/export_fit_to_excel.py
 # py-spy profiling output
 profiles/
 
+
+# PySide6 build outputs (local only, never commit)
+dist_pyside/
+build_pyside/
+*.pth
