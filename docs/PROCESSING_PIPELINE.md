@@ -283,6 +283,22 @@ combining the bins. If PRISMA is being run from a source checkout without an
 installed command entry point, use `python -m XRD.tools.export_pattern` with the
 same arguments.
 
+### Prepare a pattern from raw images (before any processing)
+
+`prisma-export-pattern` above reads an already-processed Zarr dataset. To get a 1D
+pattern on a **fresh** dataset — before any peaks are known or any run has happened —
+use `prisma-prepare-pattern`, which runs integration only (2D→1D via GSAS-II, no
+fitting) on raw detector images and writes a `.xy` for the Recipe Builder's
+**Auto-detect peaks** picker. This breaks the chicken-and-egg where Auto-detect
+needs a pattern but a pattern normally only exists after processing.
+
+```powershell
+prisma-prepare-pattern recipe.json --out pattern.xy
+prisma-prepare-pattern --images "path/to/images" --control cal.imctrl --frame-index 0 --out pattern.xy
+```
+
+Requires GSAS-II (integration runs through it), the same as a local run.
+
 ## Testing
 
 - `tests/test_refinement.py`: Mocks GSAS-II to test convergence logic and validation

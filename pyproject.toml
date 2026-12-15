@@ -135,6 +135,7 @@ prisma-batch = "XRD.processing.batch_processor:main"
 prisma-analyzer = "XRD.gui:run_data_analyzer"
 prisma-verify = "XRD.tools.verify_installation:main"
 prisma-export-pattern = "XRD.tools.export_pattern:main"
+prisma-prepare-pattern = "XRD.tools.prepare_pattern:main"
 
 [tool.setuptools.packages.find]
 where = ["."]
