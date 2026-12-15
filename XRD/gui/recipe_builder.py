@@ -530,6 +530,15 @@ class RecipeBuilder(QMainWindow):
         add_peak_btn.clicked.connect(self.add_peak)
         peak_btn_row.addWidget(add_peak_btn)
 
+        prepare_btn = QPushButton("Prepare pattern from images…")
+        prepare_btn.setToolTip(
+            "Integrate the raw images in 'Images Directory' using the selected "
+            "control (.imctrl) file into a 1D pattern (no fitting), then detect "
+            "peaks on it. Use this when you have raw images but no pattern file yet."
+        )
+        prepare_btn.clicked.connect(self.prepare_pattern_from_images)
+        peak_btn_row.addWidget(prepare_btn)
+
         auto_detect_btn = QPushButton("Auto-detect from pattern…")
         auto_detect_btn.setToolTip(
             "Run automatic peak detection on a 1D pattern file "
@@ -737,6 +746,47 @@ class RecipeBuilder(QMainWindow):
                 return arr[:, 0].astype(float), arr[:, 1].astype(float)
         raise ValueError("Could not read two numeric columns (2-theta, intensity) from this file.")
 
+    def prepare_pattern_from_images(self):
+        """Integrate the raw images in the form into a 1D pattern, then detect peaks.
+
+        Breaks the chicken-and-egg: Auto-detect needs a 1D pattern file, but on a
+        fresh dataset none exists yet. This runs integration only (no fitting) on the
+        images + control file already entered in the form, writes a .xy beside the
+        output directory, and offers to detect peaks on it immediately.
+        """
+        images = self.images_path_edit.text().strip()
+        control = self.control_file_edit.text().strip()
+        if not images or not control:
+            QMessageBox.warning(
+                self,
+                "Prepare pattern",
+                "Fill in both 'Images Directory' and 'Control File' first.",
+            )
+            return
+
+        out_dir = self.home_dir_edit.text().strip() or images
+        out_path = os.path.join(out_dir, "prepared_pattern.xy")
+        try:
+            from XRD.tools.prepare_pattern import prepare_pattern
+
+            written = prepare_pattern(
+                images=images, control=control, output_path=out_path, frame_index=0
+            )
+        except Exception as exc:
+            QMessageBox.critical(
+                self,
+                "Prepare pattern failed",
+                f"Could not integrate images into a pattern:\n{exc}",
+            )
+            return
+
+        QMessageBox.information(
+            self,
+            "Prepare pattern",
+            f"Wrote a 1D pattern to:\n{written}\n\nNow detecting peaks on it…",
+        )
+        self._detect_peaks_from_file(str(written))
+
     def auto_detect_peaks(self):
         """Pick a 1D pattern file, detect peaks, and populate the peak list."""
         path, _ = QFileDialog.getOpenFileName(
@@ -747,6 +797,14 @@ class RecipeBuilder(QMainWindow):
         )
         if not path:
             return
+        self._detect_peaks_from_file(path)
+
+    def _detect_peaks_from_file(self, path: str):
+        """Detect peaks from a 1D pattern file and populate the peak list.
+
+        Shared by auto_detect_peaks (file picked by the user) and
+        prepare_pattern_from_images (file just integrated from raw images).
+        """
         try:
             from XRD.core.peak_detection import detect_peak_params
 
