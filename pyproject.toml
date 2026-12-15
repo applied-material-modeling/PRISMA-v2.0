@@ -134,6 +134,7 @@ prisma-recipe-builder = "XRD.gui:run_recipe_builder"
 prisma-batch = "XRD.processing.batch_processor:main"
 prisma-analyzer = "XRD.gui:run_data_analyzer"
 prisma-verify = "XRD.tools.verify_installation:main"
+prisma-export-pattern = "XRD.tools.export_pattern:main"
 
 [tool.setuptools.packages.find]
 where = ["."]

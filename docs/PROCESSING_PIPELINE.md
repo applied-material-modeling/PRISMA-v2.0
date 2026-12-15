@@ -265,6 +265,24 @@ dataset = load_or_process_data(params, "my_recipe", executor=my_executor)
 print(f"Shape: {dataset.data.shape}")  # (peaks, frames, azimuths, measurements)
 ```
 
+### Export a frame as a 1D pattern
+
+The `prisma-export-pattern` command writes a selected frame from either an
+integration-only `intensity_data.zarr` store or a processed dataset as a two-column
+2θ/intensity `.xy` file. The default combines the frame's azimuth bins by their
+mean; the recipe builder's **Auto-detect peaks** file picker can read the result.
+
+```powershell
+prisma-export-pattern "path/to/intensity_data.zarr" --list-frames
+prisma-export-pattern "path/to/intensity_data.zarr" --frame-index 4 --out pattern.xy
+```
+
+Use `--frame-number` to select the stored acquisition frame label. Use
+`--azimuth-index` or `--azimuth-angle` to extract one azimuth bin instead of
+combining the bins. If PRISMA is being run from a source checkout without an
+installed command entry point, use `python -m XRD.tools.export_pattern` with the
+same arguments.
+
 ## Testing
 
 - `tests/test_refinement.py`: Mocks GSAS-II to test convergence logic and validation
